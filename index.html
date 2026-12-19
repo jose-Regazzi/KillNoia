@@ -132,6 +132,13 @@
   #topbar { position: absolute; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 5px; align-items: center; }
   .chip { background: rgba(0, 0, 0, .55); border-radius: 3px; padding: 5px 9px; font-weight: 800; font-size: 12px; white-space: nowrap; border-bottom: 2px solid var(--acc); }
   .topbtn { pointer-events: auto; border: 0; border-radius: 3px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 15px; padding: 4px 8px; font-weight: 800; touch-action: none; }
+  body.touch #bMenu { font-size: 17px; padding: 8px 14px; background: rgba(255,59,92,.75); }
+  #lockBox { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); color: #ffd23f; font: 800 15px/1 monospace; letter-spacing: 2px; text-shadow: 0 0 6px #000; border: 2px solid #ffd23f; padding: 6px 10px; }
+  #lockBox.ok { color: #ff3b5c; border-color: #ff3b5c; animation: blink .3s infinite alternate; }
+  @keyframes blink { to { opacity: .4; } }
+  #vehArmor { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 40px); transform: translateX(-50%); width: 260px; color: #fff; font: 800 11px/1.4 sans-serif; text-align: center; text-shadow: 0 0 4px #000; }
+  #vehArmor div { height: 8px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.5); }
+  #vehArmor i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg,#ff8a20,#ffd23f); }
   .topbtn.on { background: rgba(62,224,122,.6); } #bMic.talk { box-shadow: 0 0 0 3px #3ee07a; }
   #hpBox { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); width: min(200px, 22vw); }
   #hpBar { height: 10px; background: rgba(0, 0, 0, .55); overflow: hidden; clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%); }
@@ -207,6 +214,7 @@
   #hWeap { position: absolute; left: 14px; bottom: 16%; border: 2px solid rgba(255,255,255,.5); background: rgba(0,0,0,.35); color: #fff; padding: 6px 10px; font-size: 12px; letter-spacing: 1px; }
   #hWeap b { color: #ffd23f; }
   body.inheli #cross, body.inveh #ammoBox { display: none; }
+  body.hudmin #heliHud > *:not(#hRet) { display: none; }
   body.inveh #useHint { top: auto; bottom: 6px; font-size: 12px; padding: 4px 10px; }
   #useHint { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 800; letter-spacing: 1px; font-size: 14px; pointer-events: none; z-index: 6; }
   #touch.editing .tbtn { outline: 2px dashed var(--acc2); outline-offset: 3px; }
@@ -248,7 +256,7 @@
       <button class="sbtn" id="bExitMenu">⏻ SAIR</button>
     </div>
     <div id="status"></div>
-    <div class="help">Celular: joystick à esquerda (empurre tudo para frente para correr), arraste à direita para mirar. Os botões podem ser movidos em Configurações.<br>PC: WASD, Shift corre, mouse mira, clique atira, botão direito zoom, Espaço pula, C agacha, R recarrega, 1-5 ou rodinha armas, F granada, E entrar em veículo, V microfone, Enter chat, G dança, Esc pausa.</div>
+    <div class="help">Celular: joystick à esquerda (empurre tudo para frente para correr), arraste à direita para mirar. Os botões podem ser movidos em Configurações.<br>PC: WASD, Shift corre, mouse mira, clique atira, botão direito zoom, Espaço pula, C agacha, R recarrega, 1-6 ou rodinha armas (4 = bazuca), F granada, E entrar em veículo (carro, helicóptero, tanque), V microfone, Enter chat, G dança, Esc pausa.</div>
   </div>
   <div id="menuRight">
     <div id="charBanner">
@@ -316,9 +324,11 @@
     <div id="hWeap"><div>METRALHADORA <b>∞</b></div><div>MÍSSIL <b id="hMis">PRONTO</b></div><div style="margin-top:4px">BLINDAGEM</div><div style="height:6px;background:rgba(255,255,255,.2)"><div id="hArm" style="height:100%;width:100%;background:#5dff8a"></div></div><div style="font-size:10px;opacity:.7;margin-top:3px">Q / CÂMERA troca a visão</div></div>
   </div>
   <div id="hitmark"></div>
+  <div id="lockBox" class="hidden">TRAVANDO...</div>
+  <div id="vehArmor" class="hidden"><span id="vehArmLbl">BLINDAGEM</span><div><i id="vehArmFill"></i></div></div>
   <div id="hpBox"><div id="hpText">100</div><div id="hpBar"><div id="hpFill"></div></div></div>
   <div id="topbar">
-    <button class="topbtn" id="bMenu">⏸</button>
+    <button class="topbtn" id="bMenu">⏸ MENU</button>
     <div class="chip"><span id="mapName"></span> • <span id="timer">5:00</span></div>
     <div class="chip" id="kd">0 / 0</div>
     <button class="topbtn" id="bBoard">🏆</button>
@@ -383,6 +393,7 @@
   <h2 class="stencil">Pausa</h2>
   <button class="pbtn acc stencil" id="bResume">▶ VOLTAR AO JOGO</button>
   <button class="pbtn stencil" id="bPauseSet">⚙ CONFIGURAÇÕES</button>
+  <button class="pbtn stencil" id="bToServer">🛰 VOLTAR AO SERVIDOR (SALAS)</button>
   <button class="pbtn stencil" id="bLeaveMap">🗺 SAIR DA PARTIDA (MENU)</button>
   <button class="pbtn stencil" id="bGoHome">⌂ TELA INICIAL</button>
   <button class="pbtn red stencil" id="bExitGame">⏻ SAIR DO JOGO</button>

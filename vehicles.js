@@ -188,5 +188,65 @@
     fl.castShadow = false;
     return g;
   }
-  window.VEH_MODELS = { car: car, heli: heli, bike: bike, scooter: scooter, missile: missile };
+
+  // ---------------- TANQUE DE GUERRA (genérico, original) ----------------
+  function camoTex() {
+    var c = document.createElement('canvas'); c.width = c.height = 256; var x = c.getContext('2d');
+    x.fillStyle = '#5b6340'; x.fillRect(0, 0, 256, 256);
+    var cols = ['#434a2e', '#7a7650', '#2f3322'];
+    for (var i = 0; i < 46; i++) { x.fillStyle = cols[i % 3]; x.beginPath(); var cx = Math.random() * 256, cy = Math.random() * 256; for (var k = 0; k < 8; k++) { var a = k / 8 * 6.283, r = 14 + Math.random() * 22; x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.7); } x.fill(); }
+    for (var j = 0; j < 2500; j++) { x.fillStyle = 'rgba(0,0,0,' + Math.random() * 0.08 + ')'; x.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
+    var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; return t;
+  }
+  var camoT = null;
+  function tank() {
+    camoT = camoT || camoTex();
+    var g = new T.Group();
+    var armor = M(0xffffff, { map: camoT, roughness: 0.78, metalness: 0.25 }), dark = M(0x23251c, { roughness: 0.85 }), steel = M(0x5a5d58, { metalness: 0.7, roughness: 0.4 }), track = M(0x1b1b1a, { roughness: 0.95, metalness: 0.3 });
+    // casco
+    var hull = sideExtrude([[-3.2, 0.55], [3.0, 0.55], [3.45, 0.95], [3.2, 1.35], [-3.1, 1.4], [-3.35, 1.05]], 2.6, 0.08);
+    mesh(G('tankHull', function () { return hull; }), armor, 0, 0, 0, g);
+    // para-lamas
+    [-1.45, 1.45].forEach(function (sx) { mesh(G('tankFender', function () { return new T.BoxGeometry(0.62, 0.06, 6.7); }), armor, sx, 1.26, 0, g); });
+    // esteiras + rodas
+    var wheels = [];
+    [-1.45, 1.45].forEach(function (sx) {
+      var tr = sideExtrude([[-3.3, 0.6], [-3.0, 0.08], [3.0, 0.08], [3.4, 0.62], [3.1, 1.1], [-3.1, 1.1]], 0.56, 0.05);
+      mesh(G('tankTrack', function () { return tr; }), track, sx, 0, 0, g);
+      for (var k = 0; k < 7; k++) {
+        var w = new T.Group(); w.position.set(sx + (sx > 0 ? 0.3 : -0.3), 0.48, -2.55 + k * 0.85); g.add(w);
+        mesh(G('tankWheel', function () { return new T.CylinderGeometry(0.36, 0.36, 0.1, 18); }), steel, 0, 0, 0, w, 0, 0, Math.PI / 2);
+        mesh(G('tankHub', function () { return new T.CylinderGeometry(0.12, 0.12, 0.14, 8); }), dark, 0, 0, 0, w, 0, 0, Math.PI / 2);
+        wheels.push(w);
+      }
+      // dentes da esteira (detalhe)
+      for (var q = 0; q < 22; q++) mesh(G('tankShoe', function () { return new T.BoxGeometry(0.6, 0.05, 0.12); }), dark, sx, 1.12, -3.0 + q * 0.285, g);
+    });
+    // detalhes do casco
+    mesh(G('tankHatchD', function () { return new T.CylinderGeometry(0.3, 0.3, 0.08, 16); }), armor, -0.55, 1.42, 2.1, g);
+    mesh(G('tankLight', function () { return new T.CylinderGeometry(0.11, 0.11, 0.12, 12); }), M(0xfff2c0, { emissive: 0x554422, roughness: 0.2 }), 0.95, 1.3, 3.25, g, Math.PI / 2);
+    mesh(G('tankLight', null), M(0xfff2c0, { emissive: 0x554422, roughness: 0.2 }), -0.95, 1.3, 3.25, g, Math.PI / 2);
+    mesh(G('tankBox', function () { return new T.BoxGeometry(2.0, 0.35, 0.6); }), armor, 0, 1.52, -2.75, g);
+    mesh(G('tankExh', function () { return new T.BoxGeometry(0.5, 0.18, 0.18); }), dark, 0.8, 1.15, -3.3, g);
+    // torre
+    var turret = new T.Group(); turret.position.set(0, 1.4, -0.2); g.add(turret);
+    var tshape = sideExtrude([[-1.7, 0.0], [1.35, 0.0], [1.75, 0.3], [1.45, 0.78], [-1.4, 0.82], [-1.85, 0.4]], 2.3, 0.1);
+    mesh(G('tankTurret', function () { return tshape; }), armor, 0, 0, 0, turret);
+    mesh(G('tankBustle', function () { return new T.BoxGeometry(2.0, 0.5, 0.7); }), armor, 0, 0.35, -1.95, turret);
+    mesh(G('tankCup', function () { return new T.CylinderGeometry(0.34, 0.38, 0.28, 16); }), armor, 0.55, 0.95, -0.4, turret);
+    mesh(G('tankHatch', function () { return new T.CylinderGeometry(0.3, 0.3, 0.06, 16); }), dark, 0.55, 1.12, -0.4, turret);
+    mesh(G('tankMgun', function () { return new T.CylinderGeometry(0.035, 0.035, 1.0, 8); }), dark, 0.55, 1.3, 0.1, turret, Math.PI / 2);
+    mesh(G('tankAnt', function () { return new T.CylinderGeometry(0.01, 0.015, 2.4, 4); }), dark, -0.8, 1.9, -1.6, turret);
+    for (var sm = 0; sm < 3; sm++) mesh(G('tankSmk', function () { return new T.CylinderGeometry(0.07, 0.07, 0.3, 8); }), dark, -1.15, 0.6, 0.6 + sm * 0.18, turret, Math.PI / 2 - 0.4);
+    // canhão (gira para cima/baixo)
+    var barrel = new T.Group(); barrel.position.set(0, 0.45, 1.6); turret.add(barrel);
+    mesh(G('tankMantlet', function () { return new T.BoxGeometry(0.9, 0.6, 0.5); }), armor, 0, 0, 0, barrel);
+    mesh(G('tankGun', function () { return new T.CylinderGeometry(0.1, 0.13, 4.2, 14); }), steel, 0, 0, 2.2, barrel, Math.PI / 2);
+    mesh(G('tankEvac', function () { return new T.CylinderGeometry(0.17, 0.17, 0.55, 14); }), steel, 0, 0, 2.6, barrel, Math.PI / 2);
+    mesh(G('tankMuzzle', function () { return new T.CylinderGeometry(0.16, 0.14, 0.35, 12); }), dark, 0, 0, 4.25, barrel, Math.PI / 2);
+    var tip = new T.Object3D(); tip.position.set(0, 0, 4.5); barrel.add(tip);
+    g.userData = { wheels: wheels, turret: turret, barrel: barrel, tip: tip, kind: 'tank', seat: new T.Vector3(0.55, 2.4, -0.6) };
+    return g;
+  }
+  window.VEH_MODELS = { car: car, heli: heli, bike: bike, scooter: scooter, missile: missile, tank: tank };
 })();

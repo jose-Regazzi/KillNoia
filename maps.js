@@ -445,8 +445,9 @@
         break;
       }
       case 'bleacher':
-        B.add(BOX, tmat('concrete', 0xf2f2ee, ff(sx / 3), 1), cx, cy, cz, sx, sy, sz);
-        [-14, 14].forEach(function (x) { B.add(BOX, lam(0x8a2a2a), x, cy, cz, 2, sy + 0.01, sz + 0.01); });
+        var alongZ = sz > sx;
+        B.add(BOX, tmat('concrete', 0xf2f2ee, ff((alongZ ? sz : sx) / 3), 1), cx, cy, cz, sx, sy, sz);
+        [-14, 14].forEach(function (k) { if (alongZ) B.add(BOX, lam(0x8a2a2a), cx, cy, k, sx + 0.01, sy + 0.01, 2); else B.add(BOX, lam(0x8a2a2a), k, cy, cz, 2, sy + 0.01, sz + 0.01); });
         break;
       case 'stage2':
         B.add(BOX, lam(0x1a1a1e, { roughness: 0.6 }), cx, cy, cz, sx, sy, sz);

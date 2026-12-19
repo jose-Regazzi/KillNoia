@@ -1,6 +1,18 @@
 NEON STRIKE - jogo de tiro em primeira pessoa, multiplayer, para celular
 =======================================================================
 
+NOVIDADES DA VERSÃO 5
+- BAZUCAS (escolha uma em EQUIPAMENTO > LANÇADOR; fica na arma 4):
+    Antitanque: destrói carros e tanques (tanque aguenta 3 tiros).
+    Antiaérea: mire num helicóptero até aparecer "TRAVADO" e atire: o foguete persegue.
+- TANQUES DE GUERRA: na Avenida, no Castelão e na Floresta. Joystick/WASD anda e gira,
+  a torre segue a sua mira e o TIRO dispara o canhão (recarrega em 2,6 s).
+- Dentro de carro, helicóptero ou tanque você é protegido: só tiro de FUZIL (AK-47, M4)
+  ou SNIPER passa pelo vidro (tanque: nada passa). As outras armas só danificam o veículo.
+- Veículos danificados soltam fumaça e fogo e EXPLODEM quando a blindagem acaba.
+- Helicóptero tem 4 câmeras (Q ou CÂMERA): trás, cabine, longe e "só mira".
+- Celular: botão ⏸ MENU maior, com "Voltar ao servidor (salas)", tela inicial e sair.
+
 O QUE TEM NO JOGO (versão 4)
 - 11 mapas: Palco Neon, Parque de Diversões, Dia das Bruxas, Floresta,
   Praça do Convívio, Castelão, Casa da Zilinha, Av. Nossa Senhora da Penha (longa,
@@ -92,12 +104,12 @@ CONTROLES NO CELULAR (segure na horizontal)
 CONTROLES NO PC
 - WASD andar, Shift correr, mouse mira, clique atira, botão direito zoom,
   Espaço pula, C ou Ctrl agacha (correndo = desliza), R recarrega,
-  1-3 ou Q troca arma, F granada, V microfone, Enter chat, G dança, Tab placar, Esc pausa
+  1-6 ou rodinha troca arma (4 = bazuca), F granada, V microfone, Enter chat, G dança, Tab placar, Esc pausa
 
 CONFIGURAÇÃO DE VOZ (no menu): "Voz do personagem" ou "Minha voz real".
 
 ARQUIVOS
-index.html, game.js, characters.js, weapons.js, maps.js, voice.js, shared.js,
+index.html, game.js, characters.js, weapons.js, maps.js, vehicles.js, fx.js, voice.js, shared.js,
 three.min.js (biblioteca 3D, licença MIT), server.js, package.json, render.yaml,
 INICIAR-SERVIDOR.bat, manifest.webmanifest, icon.svg
 Variáveis opcionais do servidor: PORT (porta), BOTS (jogadores mínimos com bots em cada sala, padrão 6)

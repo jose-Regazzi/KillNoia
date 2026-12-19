@@ -42,11 +42,26 @@
     { name: 'GRANADA',  type: 'grenade', dmg: 0,  head: 1, rate: 0.9,  mag: 0,  reload: 0,   spread: 0,     auto: false, pellets: 1, zoom: 70, kick: 0 },
     { name: 'ATROPELAMENTO', type: 'ram', dmg: 100, head: 1, rate: 0.5, mag: 0, reload: 0, spread: 0, auto: false, pellets: 1, zoom: 75, kick: 0 },
     { name: 'METRALHADORA DO HELICÓPTERO', type: 'helimg', dmg: 100, head: 1, rate: 0.085, mag: 0, reload: 0, spread: 0.012, auto: true, pellets: 1, zoom: 75, kick: 0 },
-    { name: 'MÍSSIL', type: 'missile', dmg: 0, head: 1, rate: 1.4, mag: 0, reload: 0, spread: 0, auto: false, pellets: 1, zoom: 75, kick: 0 }
+    { name: 'MÍSSIL', type: 'missile', dmg: 0, head: 1, rate: 1.4, mag: 0, reload: 0, spread: 0, auto: false, pellets: 1, zoom: 75, kick: 0 },
+    { name: 'BAZUCA ANTITANQUE', type: 'launcher', dmg: 0, head: 1, rate: 1.0, mag: 1, reload: 3.2, spread: 0, auto: false, pellets: 1, zoom: 45, kick: 0.09, speed: 55 },
+    { name: 'BAZUCA ANTIAÉREA', type: 'launcher', dmg: 0, head: 1, rate: 1.0, mag: 1, reload: 3.6, spread: 0, auto: false, pellets: 1, zoom: 40, kick: 0.08, speed: 70, aa: true },
+    { name: 'CANHÃO DO TANQUE', type: 'cannon', dmg: 0, head: 1, rate: 2.6, mag: 0, reload: 0, spread: 0, auto: false, pellets: 1, zoom: 75, kick: 0, speed: 90 }
   ];
-  var RAM = 9, HELI_MG = 10, MISSILE = 11, HELI_HP = 1500;
+  var RAM = 9, HELI_MG = 10, MISSILE = 11, HELI_HP = 1500, BAZ_AT = 12, BAZ_AA = 13, CANNON = 14, LAUNCHERS = [12, 13];
+  // blindagem de cada veículo e dano das explosões por tipo de veículo
+  var VEH_HP = { car: 800, heli: 1500, tank: 4000, bike: 150, scooter: 120 };
+  var VEH_DMG = {   // carro 800, helicóptero 1500, tanque 4000 de blindagem
+    12: { car: 450, tank: 1400, heli: 400, bike: 900, scooter: 900 },   // antitanque: carro 2 tiros, tanque 3
+    13: { car: 150, tank: 60, heli: 800, bike: 200, scooter: 200 },     // antiaérea: helicóptero 2 tiros
+    14: { car: 500, tank: 1000, heli: 900, bike: 900, scooter: 900 },   // canhão
+    11: { car: 500, tank: 700, heli: 800, bike: 900, scooter: 900 },    // míssil do helicóptero
+    0: { car: 250, tank: 40, heli: 250, bike: 400, scooter: 400 }       // granada
+  };
+  var GLASS = [0, 1, 4]; // só rifles e sniper atravessam o vidro
+  var ARMORED = { car: 1, heli: 1, tank: 1 };
+  var VEH_R = { car: [1.6, 0.8], heli: [2.3, 1.6], tank: [2.5, 1.2], bike: [0.8, 0.7], scooter: [0.7, 0.6] };
   // dano no modo BARRA DE VIDA (por bala / chumbo); cabeça x1.6
-  var DMG_VIDA = [34, 28, 25, 15, 100, 22, 55, 65, 0];
+  var DMG_VIDA = [34, 28, 25, 15, 100, 22, 55, 65, 0, 100, 30, 0, 0, 0, 0];
   var LONGS = [0, 1, 4], MIDS = [5, 3], SECONDARIES = [2, 6], KNIFE = 7, GREN = 8, GREN_PER_LIFE = 2;
   var PRIMARIES = LONGS;
   var KNIVES = ['FACA TÁTICA', 'KARAMBIT', 'MACHADINHA'];
@@ -63,7 +78,8 @@
       m: MIDS.indexOf(lo.m) >= 0 ? lo.m : 5,
       s: SECONDARIES.indexOf(lo.s) >= 0 ? lo.s : 2,
       k: Math.max(0, Math.min(2, lo.k | 0)),
-      g: Math.max(0, Math.min(2, lo.g | 0))
+      g: Math.max(0, Math.min(2, lo.g | 0)),
+      b: LAUNCHERS.indexOf(lo.b) >= 0 ? lo.b : BAZ_AT
     };
   }
   function dmgFor(w, mode, n, head) {
@@ -204,10 +220,11 @@
       id: 'castelao', name: 'CASTELÃO',
       boxes: (function () {
         var b = [
-          [0, HALF + 0.5, 2 * HALF + 2, 4, 1, 0x8a9099, 0, 'grid'], [-HALF - 0.5, 0, 1, 4, 2 * HALF + 2, 0x8a9099, 0, 'grid'], [HALF + 0.5, 0, 1, 4, 2 * HALF + 2, 0x8a9099, 0, 'grid'],
-          [0, -HALF - 0.5, 2 * HALF + 2, 6, 1, 0xe9e9e4, 0, 'wall']
+          [0, HALF + 0.5, 2 * HALF + 2, 4, 1, 0x8a9099, 0, 'grid'], [-HALF - 0.5, 0, 1, 6, 2 * HALF + 2, 0xe9e9e4, 0, 'wall'], [HALF + 0.5, 0, 1, 4, 2 * HALF + 2, 0x8a9099, 0, 'grid'],
+          [0, -HALF - 0.5, 2 * HALF + 2, 4, 1, 0x8a9099, 0, 'grid']
         ];
-        for (var i = 0; i < 5; i++) b.push([0, -29.4 + i * 1.2, 60, 2.5 - i * 0.5, 1.2, 0xeeeeea, 0, 'bleacher']);
+        // arquibancada na lateral (lado esquerdo), ao longo de todo o pátio
+        for (var i = 0; i < 5; i++) b.push([-29.4 + i * 1.2, 0, 1.2, 2.5 - i * 0.5, 60, 0xeeeeea, 0, 'bleacher']);
         b = b.concat([
           [0, 0, 0.45, 10, 0.45, 0xb8bcc2, 0, 'lamppole'], [-15, 4, 0.45, 10, 0.45, 0xb8bcc2, 0, 'lamppole'], [15, -4, 0.45, 10, 0.45, 0xb8bcc2, 0, 'lamppole'],
           [0, 23, 12, 1.0, 6, 0x2a2a2e, 0, 'stage2'], [0, 19.4, 3, 0.5, 1.2, 0x3a3a40, 0, 'step'],
@@ -221,9 +238,10 @@
           [14, 16, 1.5, 1.0, 1.5, 0xb88a52, 0, 'pallet'], [16, 16, 1.5, 0.5, 1.5, 0xb88a52, 0, 'pallet'],
           [24, 4, 1.6, 1.3, 1.2, 0x222226, 0, 'case'], [5, 15, 1.2, 1.3, 1.6, 0x2c2c31, 0, 'case']
         ]));
+        b = b.filter(function (x) { return !(x[0] < -22.5 && x[7] === 'case'); });
         return b;
       })(),
-      spawns: [[26, 26], [-26, 26], [26, -20], [-26, -20], [26, 4], [-26, -4], [10, 27], [-10, 27], [10, -21], [-10, -21]]
+      spawns: [[26, 26], [-21, 26], [26, -26], [-21, -26], [26, 4], [-21, -4], [10, 27], [-10, 27], [10, -26], [-10, -26]]
     },
     {
       id: 'casa', name: 'CASA DA ZILINHA',
@@ -303,7 +321,8 @@
       vehicles: [
         { type: 'car', x: -11, z: -60, ry: 0, color: 0xc0262b }, { type: 'car', x: 9, z: 52, ry: Math.PI, color: 0x2a4a8a }, { type: 'car', x: -11, z: 14, ry: 0, color: 0xeeeeee },
         { type: 'heli', x: 9, z: -14, ry: Math.PI / 2 }, { type: 'heli', x: -10, z: 74, ry: 0 },
-        { type: 'bike', x: -19.2, z: -18, ry: 0 }, { type: 'bike', x: 20.6, z: 30, ry: Math.PI }, { type: 'scooter', x: -19.2, z: 38, ry: 0 }, { type: 'scooter', x: 20.6, z: -62, ry: Math.PI }
+        { type: 'bike', x: -19.2, z: -18, ry: 0 }, { type: 'bike', x: 20.6, z: 30, ry: Math.PI }, { type: 'scooter', x: -19.2, z: 38, ry: 0 }, { type: 'scooter', x: 20.6, z: -62, ry: Math.PI },
+        { type: 'tank', x: -9, z: 42, ry: Math.PI }, { type: 'tank', x: 6, z: -38, ry: 0 }
       ]
     },
     {
@@ -341,6 +360,12 @@
   ];
 
   var BOXES = [], SPAWNS = [], MAP = null, MAP_INDEX = 0, HX = HALF, HZ = HALF;
+  // tanques de guerra nos mapas abertos onde cabem
+  (function () {
+    function addV(id, list) { var m = MAPS.filter(function (x) { return x.id === id; })[0]; if (m) m.vehicles = (m.vehicles || []).concat(list); }
+    addV('castelao', [{ type: 'tank', x: 0, z: -15, ry: 0 }, { type: 'tank', x: 0, z: 15, ry: Math.PI }]);
+    addV('floresta', [{ type: 'tank', x: -15, z: -3, ry: Math.PI / 2 }, { type: 'tank', x: 18, z: 0, ry: -Math.PI / 2 }]);
+  })();
   function setMap(i) {
     MAP_INDEX = ((i | 0) % MAPS.length + MAPS.length) % MAPS.length;
     MAP = MAPS[MAP_INDEX];
@@ -423,6 +448,10 @@
     return best;
   }
   // a: 5/6 agachado, 7 deslizando -> caixas de acerto mais baixas
+  function raySphere(o, d, c, r) {
+    var ox = o[0] - c[0], oy = o[1] - c[1], oz = o[2] - c[2], b = ox * d[0] + oy * d[1] + oz * d[2], cc = ox * ox + oy * oy + oz * oz - r * r, disc = b * b - cc;
+    if (disc < 0) return Infinity; var t = -b - Math.sqrt(disc); return t > 0 ? t : (cc < 0 ? 0 : Infinity);
+  }
   function rayPlayer(o, d, p) {
     var body = 1.42, top = 1.95;
     if (p.a === 5 || p.a === 6) { body = 1.0; top = 1.45; } else if (p.a === 7) { body = 0.6; top = 1.0; }
@@ -475,7 +504,7 @@
     this.ending = 0;
   }
   Room.prototype.resetVehicles = function () {
-    this.veh = (MAP.vehicles || []).map(function (v, i) { return { id: i + 1, type: v.type, color: v.color || 0, x: v.x, y: 0, z: v.z, ry: v.ry || 0, rx: 0, driver: 0, sx: v.x, sz: v.z, sry: v.ry || 0, hp: HELI_HP }; });
+    this.veh = (MAP.vehicles || []).map(function (v, i) { return { id: i + 1, type: v.type, color: v.color || 0, x: v.x, y: 0, z: v.z, ry: v.ry || 0, rx: 0, driver: 0, sx: v.x, sz: v.z, sry: v.ry || 0, hp: VEH_HP[v.type] || 500 }; });
   };
   Room.prototype.vehOf = function (p) { var r = null; this.veh.forEach(function (v) { if (v.driver === p.id) r = v; }); return r; };
   Room.prototype.freeVeh = function (p) {
@@ -502,7 +531,7 @@
     var s = this.spawnPoint();
     p.x = s.x; p.y = s.y; p.z = s.z; p.vx = p.vy = p.vz = 0; p.hp = 100; p.dead = false; p.a = 0;
     p.ry = Math.atan2(s.x, s.z); p.protT = 2; p.gren = GREN_PER_LIFE;
-    if (p.bot) { p.lo = cleanLo({ p: [0, 1, 0, 1, 4][Math.floor(Math.random() * 5)], m: MIDS[Math.floor(Math.random() * 2)], s: 2, k: Math.floor(Math.random() * 3), g: 0 }); }
+    if (p.bot) { p.lo = cleanLo({ p: [0, 1, 0, 1, 4][Math.floor(Math.random() * 5)], m: MIDS[Math.floor(Math.random() * 2)], s: 2, k: Math.floor(Math.random() * 3), g: 0, b: LAUNCHERS[Math.floor(Math.random() * 2)] }); }
     p.w = p.lo ? (p.bot && Math.random() < 0.4 ? p.lo.m : p.lo.p) : 0;
   };
   Room.prototype.add = function (name, char, bot, lo, skin) {
@@ -548,7 +577,7 @@
         p.y = Math.max(0, Math.min(this.vehOf(p) ? 62 : 20, +m.y || 0));
         p.z = Math.max(-HZ, Math.min(HZ, +m.z || 0));
         p.ry = +m.ry || 0; p.rx = +m.rx || 0; p.a = m.a | 0;
-        var ww = m.w | 0; p.w = (ww === p.lo.p || ww === p.lo.m || ww === p.lo.s || ww === KNIFE || ww === GREN) ? ww : p.lo.p; p.talk = m.k ? 1 : 0;
+        var ww = m.w | 0; p.w = (ww === p.lo.p || ww === p.lo.m || ww === p.lo.s || ww === KNIFE || ww === GREN || ww === p.lo.b) ? ww : p.lo.p; p.talk = m.k ? 1 : 0;
         var mv = this.vehOf(p);
         if (mv && m.v && m.v.length === 5) {
           mv.x = Math.max(-HX, Math.min(HX, +m.v[0] || 0)); mv.y = Math.max(0, Math.min(60, +m.v[1] || 0)); mv.z = Math.max(-HZ, Math.min(HZ, +m.v[2] || 0));
@@ -587,8 +616,39 @@
       var tHit = rayMap(mo, md, 220);
       for (var qid in this.players) { var qq = this.players[qid]; if (qq === p || qq.dead) continue; var rr = rayPlayer(mo, md, qq); if (rr.t < tHit) tHit = rr.t; }
       var me2 = [mo[0] + md[0] * tHit, Math.max(0.1, mo[1] + md[1] * tHit), mo[2] + md[2] * tHit];
-      this.grens.push({ t: tHit / 70, end: me2, g: 0, owner: id });
+      var mhv = 0; this.veh.forEach(function (v) { if (v.driver === id) return; var r0 = VEH_R[v.type] || [1.5, 1], t0 = raySphere(mo, md, [v.x, v.y + r0[1], v.z], r0[0]); if (t0 < tHit) { tHit = t0; mhv = v.id; } });
+      me2 = [mo[0] + md[0] * tHit, Math.max(0.1, mo[1] + md[1] * tHit), mo[2] + md[2] * tHit];
+      this.grens.push({ t: tHit / 70, end: me2, g: 0, owner: id, rk: MISSILE, hv: mhv });
       this.io.broadcast({ t: 'missile', id: id, o: mo, e: me2, dt: tHit / 70 });
+    } else if (m.t === 'rocket') {
+      var wr = m.w | 0, rv = this.vehOf(p), now3 = Date.now();
+      if (p.dead || this.ending > 0 || !m.o || !m.d) return;
+      if (wr === CANNON) { if (!rv || rv.type !== 'tank' || now3 - (p.canAt || 0) < 2400) return; p.canAt = now3; }
+      else if (wr === p.lo.b) { if (rv || now3 - (p.rkAt || 0) < 2800) return; p.rkAt = now3; }
+      else return;
+      p.protT = 0;
+      var ro = [+m.o[0] || 0, +m.o[1] || 0, +m.o[2] || 0], rd = [+m.d[0] || 0, +m.d[1] || 0, +m.d[2] || 0], rl = Math.sqrt(rd[0] * rd[0] + rd[1] * rd[1] + rd[2] * rd[2]) || 1;
+      rd = [rd[0] / rl, rd[1] / rl, rd[2] / rl];
+      if (Math.abs(ro[0] - p.x) > 6 || Math.abs(ro[2] - p.z) > 6) ro = [p.x, p.y + 1.5, p.z];
+      var spd = WEAPONS[wr].speed, tH = rayMap(ro, rd, 240), hvId = 0, tvv = null;
+      if (wr === BAZ_AA && m.tv) { var cand = this.veh.filter(function (v) { return v.id === (m.tv | 0) && v.type === 'heli'; })[0]; if (cand) { var ax = cand.x - ro[0], ay = cand.y + 1.6 - ro[1], az = cand.z - ro[2], ad = Math.sqrt(ax * ax + ay * ay + az * az); if (ad < 240 && (ax * rd[0] + ay * rd[1] + az * rd[2]) / ad > 0.9) tvv = cand; } }
+      var rend;
+      if (tvv) { var dd2 = Math.sqrt(Math.pow(tvv.x - ro[0], 2) + Math.pow(tvv.y + 1.6 - ro[1], 2) + Math.pow(tvv.z - ro[2], 2)); rend = [tvv.x, tvv.y + 1.6, tvv.z]; hvId = tvv.id; tH = dd2; }
+      else {
+        var me3 = this;
+        this.veh.forEach(function (v) { if (rv && v === rv) return; var r0 = VEH_R[v.type] || [1.5, 1], t0 = raySphere(ro, rd, [v.x, v.y + r0[1], v.z], r0[0]); if (t0 < tH) { tH = t0; hvId = v.id; } });
+        for (var pid in this.players) { var pq = this.players[pid]; if (pq === p || pq.dead) continue; var rq = rayPlayer(ro, rd, pq); if (rq.t < tH) { tH = rq.t; hvId = 0; } }
+        rend = [ro[0] + rd[0] * tH, Math.max(0.1, ro[1] + rd[1] * tH), ro[2] + rd[2] * tH];
+      }
+      this.grens.push({ t: tH / spd, end: rend, g: 0, owner: id, rk: wr, hv: hvId });
+      this.io.broadcast({ t: 'rocket', id: id, w: wr, o: ro, e: rend, dt: tH / spd, tv: tvv ? tvv.id : 0 });
+    } else if (m.t === 'vhit') {
+      var vt = this.veh.filter(function (v) { return v.id === (m.v | 0); })[0], wv = m.w | 0;
+      if (!vt || p.dead || vt.driver === id) return;
+      if (wv !== p.lo.p && wv !== p.lo.m && wv !== p.lo.s && wv !== HELI_MG) return;
+      if (wv === HELI_MG) { var pv2 = this.vehOf(p); if (!pv2 || pv2.type !== 'heli') return; }
+      var n2 = Math.max(1, Math.min(WEAPONS[wv].pellets, m.n | 0 || 1));
+      this.damageVeh(p, vt, vt.type === 'tank' ? 0 : Math.round((DMG_VIDA[wv] || 20) * 0.6 * n2));
     } else if (m.t === 'gren') {
       if (p.dead || this.ending > 0 || !(p.gren > 0) || !m.o || !m.v) return;
       p.gren--; p.protT = 0;
@@ -614,20 +674,13 @@
   };
   Room.prototype.damage = function (from, target, dmg, head, wi) {
     if (target.dead || from.dead || target === from || target.protT > 0 || this.ending > 0) return;
-    // dentro do helicóptero o piloto não morre: o dano vai para a blindagem do helicóptero
+    // dentro de carro/helicóptero/tanque: só rifle e sniper atravessam o vidro (tanque: nada passa)
     var hv = this.vehOf(target);
-    if (hv && hv.type === 'heli') {
-      var vd = wi === -1 ? dmg * 5 : wi === RAM ? 0 : (DMG_VIDA[wi] || 25);
-      hv.hp = Math.max(0, (hv.hp === undefined ? HELI_HP : hv.hp) - vd);
-      this.io.broadcast({ t: 'vhp', id: hv.id, hp: hv.hp, by: from.id });
-      if (hv.hp > 0) return;
-      this.io.broadcast({ t: 'boom', x: hv.x, y: hv.y + 1.5, z: hv.z, g: 0, id: from.id, big: 1 });
-      this.freeVeh(target);
-      hv.x = hv.sx; hv.z = hv.sz; hv.y = 0; hv.ry = hv.sry; hv.rx = 0; hv.hp = HELI_HP;
-      this.io.broadcast({ t: 'veh', id: hv.id, driver: 0, x: hv.x, y: hv.y, z: hv.z, ry: hv.ry });
-      this.io.broadcast({ t: 'vhp', id: hv.id, hp: hv.hp });
-      dmg = target.hp; wi = -1;
+    if (hv && ARMORED[hv.type] && !(wi === '_kill')) {
+      if (wi === -1) return; // explosões atingem o veículo (tratado em explode)
+      if (hv.type === 'tank' || GLASS.indexOf(wi) < 0) { this.damageVeh(from, hv, hv.type === 'tank' ? 0 : Math.round((DMG_VIDA[wi] || 20) * 0.6)); return; }
     }
+    if (wi === '_kill') wi = -1;
     target.hp = Math.max(0, target.hp - dmg);
     this.io.broadcast({ t: 'dmg', id: target.id, by: from.id, hp: target.hp, head: head });
     if (target.hp <= 0) {
@@ -638,6 +691,19 @@
       if (from.bot && Math.random() < 0.3) this.io.broadcast({ t: 'chat', id: from.id, name: from.name, text: BOT_CHAT[Math.floor(Math.random() * BOT_CHAT.length)] });
       if (from.kills >= KILL_LIMIT) this.endMatch();
     }
+  };
+  Room.prototype.damageVeh = function (from, v, amount) {
+    if (!(amount > 0) || this.ending > 0) return;
+    v.hp = Math.max(0, (v.hp === undefined ? VEH_HP[v.type] : v.hp) - amount);
+    this.io.broadcast({ t: 'vhp', id: v.id, hp: v.hp, by: from ? from.id : 0 });
+    if (v.hp > 0) return;
+    this.io.broadcast({ t: 'boom', x: v.x, y: v.y + 1, z: v.z, g: 0, id: from ? from.id : 0, big: 1 });
+    var drv = v.driver && this.players[v.driver];
+    if (drv) this.freeVeh(drv);
+    v.x = v.sx; v.z = v.sz; v.y = 0; v.ry = v.sry; v.rx = 0; v.tr = 0; v.hp = VEH_HP[v.type];
+    this.io.broadcast({ t: 'veh', id: v.id, driver: 0, x: v.x, y: v.y, z: v.z, ry: v.ry });
+    this.io.broadcast({ t: 'vhp', id: v.id, hp: v.hp });
+    if (drv && from && drv !== from && !drv.dead) this.damage(from, drv, 999, false, '_kill');
   };
   Room.prototype.endMatch = function () {
     if (this.ending > 0) return;
@@ -653,19 +719,28 @@
     for (var id in this.players) { var p = this.players[id]; p.kills = 0; p.deaths = 0; this.place(p); if (p.ai) p.ai.target = null; }
     this.io.broadcast({ t: 'map', map: this.mapIdx, tl: MATCH_TIME, players: this.list() });
   };
+  var GREN_R = 9;
   Room.prototype.explode = function (gr) {
     var e = gr.end, from = this.players[gr.owner];
     this.io.broadcast({ t: 'boom', x: e[0], y: e[1], z: e[2], g: gr.g, id: gr.owner });
     if (gr.g !== 0 || !from) return;
-    var R = 5.5;
+    var R = gr.rk === CANNON ? 6 : gr.rk ? 4.5 : GREN_R, self = this, tbl = VEH_DMG[gr.rk || 0] || VEH_DMG[0];
+    this.veh.forEach(function (v) {
+      var r0 = VEH_R[v.type] || [1.5, 1], dx = v.x - e[0], dy = v.y + r0[1] - e[1], dz = v.z - e[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (gr.hv === v.id) d = 0;
+      if (d > R + r0[0]) return;
+      var k = d <= r0[0] + 0.5 ? 1 : Math.max(0, 1 - (d - r0[0]) / R) * 0.6;
+      self.damageVeh(from, v, Math.round((tbl[v.type] || 300) * k));
+    });
     for (var id in this.players) {
       var q = this.players[id];
       if (q.dead || q === from) continue;
+      var qv = this.vehOf(q); if (qv && ARMORED[qv.type]) continue;
       var dx = q.x - e[0], dy = (q.y + 1) - e[1], dz = q.z - e[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (d > R) continue;
       var dir = [dx / (d || 1), dy / (d || 1), dz / (d || 1)];
       if (rayMap([e[0], e[1] + 0.2, e[2]], dir, d) < d - 0.3) continue;
-      var dmg = this.mode === 'vida' ? Math.round(140 * (1 - d / R)) : (d < 4 ? 100 : 0);
+      var dmg = !gr.rk ? 200 : this.mode === 'vida' ? Math.round(140 * (1 - d / R)) : (d < 4 ? 100 : 0); // granada mata de primeira em todo o raio
       if (dmg > 0) this.damage(from, q, dmg, false, -1);
     }
   };
@@ -792,7 +867,7 @@
   var api = {
     CHARACTERS: CHARACTERS, SKINS: SKINS, MAPS: MAPS, BOXES: BOXES, SPAWNS: SPAWNS, HALF: HALF, WEAPONS: WEAPONS, PRIMARIES: PRIMARIES, LONGS: LONGS, MIDS: MIDS, SECONDARIES: SECONDARIES, KNIFE: KNIFE, GREN: GREN, GREN_PER_LIFE: GREN_PER_LIFE, KNIVES: KNIVES, GRENADES: GRENADES, MODES: MODES, cleanLo: cleanLo, simGrenade: simGrenade, FUSE: FUSE, MATCH_TIME: MATCH_TIME, KILL_LIMIT: KILL_LIMIT,
     GRAVITY: GRAVITY, RADIUS: RADIUS, HEIGHT: HEIGHT, EYE: EYE,
-    setMap: setMap, mapIndex: function () { return MAP_INDEX; }, bounds: function () { return [HX, HZ]; }, vehBlocked: vehBlocked, HELI_HP: HELI_HP, RAM: RAM, HELI_MG: HELI_MG, MISSILE: MISSILE,
+    setMap: setMap, mapIndex: function () { return MAP_INDEX; }, bounds: function () { return [HX, HZ]; }, vehBlocked: vehBlocked, HELI_HP: HELI_HP, VEH_HP: VEH_HP, VEH_R: VEH_R, GLASS: GLASS, ARMORED: ARMORED, BAZ_AT: BAZ_AT, BAZ_AA: BAZ_AA, CANNON: CANNON, LAUNCHERS: LAUNCHERS, raySphere: raySphere, RAM: RAM, HELI_MG: HELI_MG, MISSILE: MISSILE,
     move: move, groundAt: groundAt, rayMap: rayMap, rayPlayer: rayPlayer, rayBox: rayBox, lerpAngle: lerpAngle,
     Room: Room
   };

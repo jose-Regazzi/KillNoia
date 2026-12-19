@@ -237,6 +237,28 @@
     } else if (i === 8) { // ================= GRANADA NA MÃO =================
       var gm = grenade(variant | 0); gm.position.set(0, 0.02, -0.03); g.add(gm);
       parts.tip.position.set(0, 0.05, -0.05); parts.sightY = 0.0; parts.nade = gm;
+    } else if (i === 12 || i === 13) { // ================= BAZUCAS =================
+      var aa = i === 13, tubeM = aa ? new T.MeshStandardMaterial({ color: 0x5a6450, roughness: 0.7, metalness: 0.2 }) : new T.MeshStandardMaterial({ color: 0x3e4a2c, roughness: 0.75, metalness: 0.15 });
+      var R = aa ? 0.05 : 0.045, L = aa ? 1.1 : 0.95;
+      p.tube(tubeM, 0.15, 0.06, 0, R, L);                                            // tubo
+      p.tube(m.dark, 0.15 + L / 2 - 0.02, 0.06, 0, R + 0.008, 0.06);                  // boca
+      p.tube(m.dark, 0.15 - L / 2 + 0.03, 0.06, 0, R + 0.012, 0.08);                  // saída traseira
+      p.tube(m.metal, 0.15, 0.06, 0, R + 0.004, 0.03);                               // cinta
+      p.box(m.polymer, 0.04, -0.03, 0, 0.04, 0.1, 0.03, -0.25);                       // empunhadura
+      p.box(m.polymer, 0.25, -0.02, 0, 0.035, 0.08, 0.03, -0.2);                      // empunhadura dianteira
+      p.box(m.dark, 0.08, 0.0, 0, 0.12, 0.02, 0.03);
+      if (aa) {
+        p.box(m.dark, 0.18, 0.13, -0.045, 0.16, 0.05, 0.05);                         // unidade de travamento
+        p.box(new T.MeshBasicMaterial({ color: 0xff3030 }), 0.1, 0.13, -0.045, 0.005, 0.02, 0.03);
+        p.box(m.metal, 0.35, 0.12, 0, 0.004, 0.08, 0.08);                            // anel de mira
+      } else {
+        p.box(m.dark, 0.1, 0.11, -0.04, 0.09, 0.035, 0.03);                          // mira óptica
+        p.tube(m.dark, 0.1, 0.12, -0.04, 0.016, 0.1);
+      }
+      var rk = new T.Group(); rk.position.set(0, 0.06, -(0.15 + L / 2 + 0.06)); g.add(rk); parts.mag = rk;   // ogiva aparecendo
+      var war = new T.Mesh(new T.ConeGeometry(R * 0.9, 0.16, 14), new T.MeshStandardMaterial({ color: aa ? 0xd8d8d0 : 0x55603a, roughness: 0.5, metalness: 0.4 }));
+      war.rotation.x = -Math.PI / 2; rk.add(war);
+      parts.tip.position.set(0, 0.06, -(0.15 + L / 2 + 0.05)); parts.eject.position.set(0, 0.06, 0.4); parts.sightY = 0.13;
     }
     if (parts.mag) parts.mag.userData.home = parts.mag.position.clone();
     return parts;
