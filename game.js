@@ -930,7 +930,7 @@
     if (mode !== 'game' || IS_TOUCH) return;
     if (!document.pointerLockElement) { renderer.domElement.requestPointerLock(); return; }
     if (e.button === 0) input.fire = true;
-    if (e.button === 2) me.ads = !me.ads;
+    if (e.button === 2) { if (me.veh) fireMissile(); else me.ads = !me.ads; }
   });
   addEventListener('mouseup', function (e) { if (IS_TOUCH) return; if (e.button === 0) input.fire = false; });
   addEventListener('mousemove', function (e) {
@@ -1265,7 +1265,7 @@
     (list || []).forEach(function (d) {
       var mk = VEH_MODELS[d.type]; if (!mk) return;
       var obj = d.type === 'car' ? mk(d.color || 0xc0262b) : mk();
-      var v = { id: d.id, type: d.type, x: d.x, y: d.y || 0, z: d.z, ry: d.ry || 0, rx: d.rx || 0, driver: d.driver || 0, obj: obj, spd: 0, vy: 0, tx: d.x, ty: d.y || 0, tz: d.z, tr: d.ry || 0, trx: 0, rot: 0 };
+      var v = { id: d.id, type: d.type, x: d.x, y: d.y || 0, z: d.z, ry: d.ry || 0, rx: d.rx || 0, driver: d.driver || 0, obj: obj, spd: 0, vy: 0, tx: d.x, ty: d.y || 0, tz: d.z, tr: d.ry || 0, trx: 0, rot: 0, rz: 0 };
       obj.position.set(v.x, v.y, v.z); obj.rotation.y = v.ry; scene.add(obj);
       vehs[d.id] = v;
     });
@@ -1275,7 +1275,7 @@
     var v = vehs[m.id]; if (!v) return;
     var wasMine = v.driver === myId;
     v.driver = m.driver; v.x = v.tx = m.x; v.y = v.ty = m.y; v.z = v.tz = m.z; v.ry = v.tr = m.ry; v.spd = 0;
-    if (m.driver === myId) { me.veh = v; me.ads = false; me.dancing = false; me.crouch = false; me.yaw = v.ry + Math.PI; sfxUi(900); toast(VTYPE[v.type].name + (v.type === 'heli' ? ': PULO sobe, AGACHAR desce, TIRO metralhadora, 💣 míssil' : ': joystick acelera e vira. Passe por cima dos inimigos!')); }
+    if (m.driver === myId) { me.veh = v; me.ads = false; me.dancing = false; me.crouch = false; me.yaw = v.ry + Math.PI; sfxUi(900); toast(VTYPE[v.type].name + (v.type === 'heli' ? (IS_TOUCH ? ': joystick ↑↓ sobe/desce, ←→ gira; arraste a tela para inclinar (frente/trás) e mirar. TIRO metralhadora, 💣 míssil' : ': W/S sobe/desce, A/D gira, mouse inclina (frente/trás) e mira, botão esquerdo metralhadora, botão direito míssil') : (IS_TOUCH ? ': joystick acelera e vira. Passe por cima dos inimigos!' : ': W/S acelera/ré, A/D vira, Espaço freia. Passe por cima dos inimigos!'))); }
     else if (wasMine) leaveVehicleLocal(v);
   }
   function leaveVehicleLocal(v) {
@@ -1301,21 +1301,26 @@
   function driveVehicle(dt, mx, my) {
     var v = me.veh, VT = VTYPE[v.type], k = input.keys;
     if (v.type === 'heli') {
-      var up = (k.Space || hold.up ? 1 : 0) - (k.KeyC || k.ControlLeft || hold.down ? 1 : 0);
-      v.vy += (up * 7 - v.vy) * Math.min(1, dt * 3);
+      // estilo clássico: W/S (joystick p/ cima/baixo) sobe e desce, A/D (joystick p/ lados) gira,
+      // mouse/arrasto inclina o nariz: inclinado para baixo anda para frente, para cima vai para trás
+      var up = -my + (k.Space || hold.up ? 1 : 0) - (k.KeyC || k.ControlLeft || hold.down ? 1 : 0);
+      up = Math.max(-1, Math.min(1, up));
+      v.vy += (up * 8 - v.vy) * Math.min(1, dt * 3);
       v.y = Math.max(0, Math.min(45, v.y + v.vy * dt));
       var flying = v.y > 0.3;
-      var hy = me.yaw + Math.PI;
-      v.ry = S.lerpAngle(v.ry, hy, Math.min(1, dt * (flying ? 2.5 : 0.8)));
-      var sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
-      var tvx = flying ? (sy * my + cy * mx) * VT.max : 0, tvz = flying ? (cy * my - sy * mx) * VT.max : 0;
-      v.vx = (v.vx || 0) + (tvx - (v.vx || 0)) * Math.min(1, dt * 1.6); v.vz = (v.vz || 0) + (tvz - (v.vz || 0)) * Math.min(1, dt * 1.6);
+      if (flying) me.yaw -= mx * 1.6 * dt;
+      v.ry = S.lerpAngle(v.ry, me.yaw + Math.PI, Math.min(1, dt * (flying ? 4 : 1)));
+      var tilt = flying ? Math.max(-0.6, Math.min(0.6, -me.pitch - 0.12)) / 0.6 : 0; // olhar um pouco p/ baixo = parado
+      if (Math.abs(tilt) < 0.08) tilt = 0;
+      var tvx = Math.sin(v.ry) * tilt * VT.max, tvz = Math.cos(v.ry) * tilt * VT.max;
+      v.vx = (v.vx || 0) + (tvx - (v.vx || 0)) * Math.min(1, dt * 1.4); v.vz = (v.vz || 0) + (tvz - (v.vz || 0)) * Math.min(1, dt * 1.4);
       var nx = v.x + v.vx * dt, nz = v.z + v.vz * dt;
       var gy = S.groundAt(nx, nz, v.y + 3);
       if (!S.vehBlocked(nx, nz, Math.max(v.y, gy), VT.h, VT.r)) { v.x = nx; v.z = nz; } else { v.vx *= -0.3; v.vz *= -0.3; }
       v.y = Math.max(v.y, S.groundAt(v.x, v.z, v.y + 0.5));
-      var fwd = v.vx * Math.sin(v.ry) + v.vz * Math.cos(v.ry), side = v.vx * Math.cos(v.ry) - v.vz * Math.sin(v.ry);
-      v.rx = fwd / VT.max * 0.25; v.rz = -side / VT.max * 0.25;
+      var fwd = v.vx * Math.sin(v.ry) + v.vz * Math.cos(v.ry);
+      v.rx += (fwd / VT.max * 0.35 - (v.rx || 0)) * Math.min(1, dt * 4);
+      v.rz += (mx * 0.3 * (flying ? 1 : 0) - (v.rz || 0)) * Math.min(1, dt * 4);
       v.spd = Math.hypot(v.vx, v.vz);
       v.rot += dt * (flying || up > 0 ? 28 : 6);
     } else {
