@@ -9,7 +9,6 @@ const os = require('os');
 const S = require('./shared.js');
 
 const PORT = +process.env.PORT || 3000;
-const S_MAP = +process.env.MAP || 0;
 const MIN_PLAYERS = process.env.BOTS !== undefined ? +process.env.BOTS : 6; // bots completam a sala até este número
 const ROOT = __dirname;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
@@ -27,22 +26,45 @@ const server = http.createServer((req, res) => {
 });
 
 // ---------- WebSocket mínimo (RFC 6455) ----------
-const clients = new Map(); // id -> socket
-function wsSend(sock, obj) {
-  if (sock.destroyed) return;
-  const payload = Buffer.from(JSON.stringify(obj));
+// cada sala tem seus próprios clientes: room.clients (id -> socket)
+function frame(op, payload) {
   const len = payload.length;
   let header;
-  if (len < 126) { header = Buffer.from([0x81, len]); }
-  else if (len < 65536) { header = Buffer.alloc(4); header[0] = 0x81; header[1] = 126; header.writeUInt16BE(len, 2); }
-  else { header = Buffer.alloc(10); header[0] = 0x81; header[1] = 127; header.writeBigUInt64BE(BigInt(len), 2); }
-  sock.write(Buffer.concat([header, payload]));
+  if (len < 126) { header = Buffer.from([0x80 | op, len]); }
+  else if (len < 65536) { header = Buffer.alloc(4); header[0] = 0x80 | op; header[1] = 126; header.writeUInt16BE(len, 2); }
+  else { header = Buffer.alloc(10); header[0] = 0x80 | op; header[1] = 127; header.writeBigUInt64BE(BigInt(len), 2); }
+  return Buffer.concat([header, payload]);
+}
+function wsSend(sock, obj) {
+  if (sock.destroyed) return;
+  sock.write(frame(0x1, Buffer.from(JSON.stringify(obj))));
+}
+// voz: [1][áudio μ-law] do cliente -> [1][id 2 bytes][áudio] para os outros
+function relayAudio(room, fromId, data) {
+  if (data.length < 2 || data.length > 4000 || data[0] !== 1) return;
+  const out = Buffer.alloc(data.length + 2);
+  out[0] = 1; out.writeUInt16BE(fromId, 1); data.copy(out, 3, 1);
+  const f = frame(0x2, out);
+  for (const [id, s] of room.clients) if (id !== fromId && !s.destroyed) s.write(f);
 }
 
-const room = new S.Room({
-  send: (id, msg) => { const s = clients.get(id); if (s) wsSend(s, msg); },
-  broadcast: (msg) => { for (const s of clients.values()) wsSend(s, msg); }
-}, { map: S_MAP, rotate: true });
+// ---------- SALAS: uma por mapa em cada modo (1 TIRO e BARRA DE VIDA) ----------
+const ROOMS = [];
+['um', 'vida'].forEach((mode) => {
+  S.MAPS.forEach((m, mi) => {
+    const clients = new Map();
+    const r = new S.Room({
+      send: (id, msg) => { const s = clients.get(id); if (s) wsSend(s, msg); },
+      broadcast: (msg) => { for (const s of clients.values()) wsSend(s, msg); }
+    }, { map: mi, mode: mode, rotate: false });
+    r.clients = clients; r.index = ROOMS.length;
+    ROOMS.push(r);
+  });
+});
+const lobby = new Set(); // sockets olhando a lista de salas
+function roomsInfo() { return ROOMS.map((r) => Object.assign({ i: r.index }, r.summary())); }
+function sendRooms(sock) { wsSend(sock, { t: 'rooms', rooms: roomsInfo() }); }
+setInterval(() => { if (!lobby.size) return; const msg = { t: 'rooms', rooms: roomsInfo() }; for (const s of lobby) wsSend(s, msg); }, 2000);
 
 server.on('clientError', (e, sock) => { try { sock.destroy(); } catch (_) {} });
 server.on('upgrade', (req, sock) => {
@@ -52,7 +74,7 @@ server.on('upgrade', (req, sock) => {
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
   sock.setNoDelay(true);
   let buf = Buffer.alloc(0);
-  let id = null;
+  let id = null, room = null;
 
   sock.on('data', (chunk) => {
     buf = Buffer.concat([buf, chunk]);
@@ -73,32 +95,41 @@ server.on('upgrade', (req, sock) => {
       buf = buf.subarray(need);
       if (op === 0x8) { sock.end(); return; }
       if (op === 0x9) { sock.write(Buffer.concat([Buffer.from([0x8a, data.length]), data])); continue; }
+      if (op === 0x2) { if (id !== null && room) relayAudio(room, id, data); continue; }
       if (op !== 0x1) continue;
       let msg;
       try { msg = JSON.parse(data.toString()); } catch (e) { continue; }
-      if (msg.t === 'hello' && id === null) {
-        const p = room.add(msg.name, msg.char, false);
+      if (msg.t === 'lobby' && id === null) {
+        lobby.add(sock); sendRooms(sock);
+      } else if (msg.t === 'hello' && id === null) {
+        room = ROOMS[msg.room | 0] || ROOMS[0];
+        lobby.delete(sock);
+        S.setMap(room.mapIdx);
+        const p = room.add(msg.name, msg.char, false, msg.lo);
         id = p.id;
-        clients.set(id, sock);
+        room.clients.set(id, sock);
         room.welcome(id);
-        balanceBots();
-        console.log('+ ' + p.name + ' entrou (' + S.CHARACTERS[p.char].name + ')');
-      } else if (id !== null) {
+        balanceBots(room);
+        console.log('+ ' + p.name + ' entrou na sala ' + room.summary().mapName + ' / ' + room.summary().modeName);
+      } else if (id !== null && room) {
+        S.setMap(room.mapIdx);
         room.handle(id, msg);
       }
     }
   });
   const bye = () => {
-    if (id === null) return;
+    lobby.delete(sock);
+    if (id === null || !room) return;
     const p = room.players[id];
     if (p) console.log('- ' + p.name + ' saiu');
-    clients.delete(id); room.remove(id); id = null;
-    balanceBots();
+    room.clients.delete(id); room.remove(id); id = null;
+    balanceBots(room); room = null;
   };
   sock.on('close', bye); sock.on('error', bye); sock.on('end', bye);
 });
 
-function balanceBots() {
+function balanceBots(room) {
+  S.setMap(room.mapIdx);
   const all = Object.values(room.players);
   const humans = all.filter(p => !p.bot).length;
   const bots = all.filter(p => p.bot);
@@ -113,12 +144,20 @@ function balanceBots() {
 }
 
 // mantém as conexões vivas atrás de proxies (Render, etc.)
-setInterval(() => { for (const s of clients.values()) if (!s.destroyed) s.write(Buffer.from([0x89, 0x00])); }, 25000);
+setInterval(() => {
+  const ping = Buffer.from([0x89, 0x00]);
+  for (const r of ROOMS) for (const s of r.clients.values()) if (!s.destroyed) s.write(ping);
+  for (const s of lobby) if (!s.destroyed) s.write(ping);
+}, 25000);
 
 let last = Date.now();
 setInterval(() => {
   const now = Date.now();
-  try { room.tick(Math.min(0.1, (now - last) / 1000)); } catch (e) { console.error(e); }
+  const dt = Math.min(0.1, (now - last) / 1000);
+  for (const r of ROOMS) {
+    if (!r.clients.size) continue; // sala vazia fica parada
+    try { S.setMap(r.mapIdx); r.tick(dt); } catch (e) { console.error(e); }
+  }
   last = now;
 }, 1000 / 30);
 

@@ -1,14 +1,24 @@
 NEON STRIKE - jogo de tiro em primeira pessoa, multiplayer, para celular
 =======================================================================
 
-O QUE TEM NO JOGO
-- 4 mapas que trocam a cada partida (5 minutos ou 25 abates):
-  Palco Neon, Parque de Diversões, Dia das Bruxas e Floresta
-- 4 armas: Rifle, Pistola, Escopeta e Sniper (com luneta)
-- Correr, pular, agachar e deslizar
-- Chat de voz: fale com sua voz real ou com a "voz do personagem"
-  (cada personagem tem um efeito diferente: aguda, grave, robô, eco...)
-- 8 personagens originais no estilo K-pop, animados, com boca que mexe quando falam
+O QUE TEM NO JOGO (versão 3)
+- 7 mapas: Palco Neon, Parque de Diversões, Dia das Bruxas, Floresta,
+  Praça do Convívio, Castelão e Casa da Zilinha (3 andares + terraço)
+- TELA DO SERVIDOR: lista de salas mostrando quem está em cada uma.
+  Cada mapa tem a sua sala de espera, em dois modos:
+    1 TIRO .......... qualquer acerto elimina
+    BARRA DE VIDA ... precisa de vários tiros (a vida não volta sozinha, só ao renascer)
+- EQUIPAMENTO (cada jogador escolhe o seu, no menu ou na sala de espera):
+    Principal: AK-47, M4, SMG-9, Escopeta ou Sniper
+    Secundária: Pistola ou Revólver
+    Faca: Faca tática, Karambit ou Machadinha
+    Granada (1 por vida): Explosiva, Fumaça ou Atordoante
+- 8 mascotes de pelúcia originais, animados, com boca que mexe quando falam
+- Chat de voz em tempo real (pelo próprio servidor do jogo) e chat de texto
+- Voz real ou "voz do mascote" (efeito diferente para cada um)
+- Mira: ponto branco, cruz ou círculo, com tamanho ajustável; MIRA liga e desliga com um toque
+- Botões da tela ajustáveis (posição e tamanho) em Configurações > Ajustar botões
+- Menu de pausa (⏸): voltar, configurações, sair da partida, tela inicial, sair do jogo
 
 -----------------------------------------------------------------------
 JOGAR ONLINE PELA INTERNET (amigos em qualquer lugar)  -  RECOMENDADO
@@ -32,8 +42,12 @@ Observações:
 - O chat de voz só funciona nesse endereço com https (o celular bloqueia o microfone em http).
 - No plano grátis o servidor "dorme" depois de 15 min sem ninguém. O primeiro acesso
   depois disso demora uns 30-50 segundos para acordar.
-- Algumas redes (ex.: 4G de certas operadoras) podem bloquear a voz entre aparelhos.
-  O jogo continua funcionando normalmente, só a voz pode não conectar.
+- A voz agora passa pelo próprio servidor do jogo, então funciona em qualquer rede.
+
+ATUALIZAR O JOGO QUE JÁ ESTÁ NO RENDER
+No GitHub, abra o repositório > "Add file" > "Upload files", arraste os arquivos novos
+(eles substituem os antigos) e clique em "Commit changes". O Render atualiza sozinho em
+alguns minutos.
 
 -----------------------------------------------------------------------
 JOGAR NA REDE DE CASA (mesmo Wi-Fi)
@@ -51,14 +65,15 @@ CONTROLES NO CELULAR (segure na horizontal)
 -----------------------------------------------------------------------
 - Lado esquerdo: joystick para andar. Empurre tudo para frente para CORRER.
 - Lado direito: arraste para mirar.
-- TIRO (dos dois lados), PULO, AGACHAR (correndo = DESLIZAR), MIRA (zoom / luneta),
-  R recarrega, ARMA troca (ou toque na munição no canto)
-- Barra de cima: 🏆 placar, 💃 dança, 🔇/🎤 microfone, ☰ sair
+- TIRO (dos dois lados), PULO, AGACHAR (correndo = DESLIZAR), MIRA (toque liga/desliga),
+  R recarrega, ARMA troca entre principal > secundária > faca, 💣 joga a granada
+- Barra de cima: ⏸ pausa, 🏆 placar, 💬 chat, 🔇/🎤 microfone, 💃 dança
+- Use fone de ouvido no chat de voz para não dar eco.
 
 CONTROLES NO PC
 - WASD andar, Shift correr, mouse mira, clique atira, botão direito zoom,
   Espaço pula, C ou Ctrl agacha (correndo = desliza), R recarrega,
-  1-4 ou Q troca arma, V microfone, G dança, Tab placar
+  1-3 ou Q troca arma, F granada, V microfone, Enter chat, G dança, Tab placar, Esc pausa
 
 CONFIGURAÇÃO DE VOZ (no menu): "Voz do personagem" ou "Minha voz real".
 
@@ -66,4 +81,4 @@ ARQUIVOS
 index.html, game.js, characters.js, weapons.js, maps.js, voice.js, shared.js,
 three.min.js (biblioteca 3D, licença MIT), server.js, package.json, render.yaml,
 INICIAR-SERVIDOR.bat, manifest.webmanifest, icon.svg
-Variáveis opcionais do servidor: PORT (porta), BOTS (jogadores mínimos com bots, padrão 6), MAP (mapa inicial 0-3)
+Variáveis opcionais do servidor: PORT (porta), BOTS (jogadores mínimos com bots em cada sala, padrão 6)
