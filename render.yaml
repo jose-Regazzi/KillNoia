@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: neon-strike
+    runtime: node
+    plan: free
+    buildCommand: echo "sem dependencias"
+    startCommand: node server.js
+    envVars:
+      - key: BOTS
+        value: "6"

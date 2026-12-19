@@ -1,0 +1,9 @@
+{
+  "name": "neon-strike",
+  "version": "2.0.0",
+  "description": "Jogo de tiro em primeira pessoa multiplayer para celular",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

@@ -1,0 +1,69 @@
+NEON STRIKE - jogo de tiro em primeira pessoa, multiplayer, para celular
+=======================================================================
+
+O QUE TEM NO JOGO
+- 4 mapas que trocam a cada partida (5 minutos ou 25 abates):
+  Palco Neon, Parque de Diversões, Dia das Bruxas e Floresta
+- 4 armas: Rifle, Pistola, Escopeta e Sniper (com luneta)
+- Correr, pular, agachar e deslizar
+- Chat de voz: fale com sua voz real ou com a "voz do personagem"
+  (cada personagem tem um efeito diferente: aguda, grave, robô, eco...)
+- 8 personagens originais no estilo K-pop, animados, com boca que mexe quando falam
+
+-----------------------------------------------------------------------
+JOGAR ONLINE PELA INTERNET (amigos em qualquer lugar)  -  RECOMENDADO
+-----------------------------------------------------------------------
+Só subir no GitHub NÃO basta: o GitHub Pages só mostra páginas, não roda o servidor
+do multiplayer. Use o GitHub junto com o Render (grátis):
+
+1. Crie uma conta em https://github.com e clique em "New repository" (pode ser privado).
+2. Na página do repositório, clique em "uploading an existing file" e arraste TODOS os
+   arquivos desta pasta. Clique em "Commit changes".
+3. Crie uma conta em https://render.com (entre com o GitHub).
+4. Clique em "New" > "Web Service", escolha o seu repositório e preencha:
+     Build Command:  echo ok
+     Start Command:  node server.js
+     Instance Type:  Free
+   Clique em "Deploy".
+5. Em alguns minutos o Render mostra um endereço como https://neon-strike-xxxx.onrender.com
+   Mande esse endereço para os amigos. Pronto!
+
+Observações:
+- O chat de voz só funciona nesse endereço com https (o celular bloqueia o microfone em http).
+- No plano grátis o servidor "dorme" depois de 15 min sem ninguém. O primeiro acesso
+  depois disso demora uns 30-50 segundos para acordar.
+- Algumas redes (ex.: 4G de certas operadoras) podem bloquear a voz entre aparelhos.
+  O jogo continua funcionando normalmente, só a voz pode não conectar.
+
+-----------------------------------------------------------------------
+JOGAR NA REDE DE CASA (mesmo Wi-Fi)
+-----------------------------------------------------------------------
+1. Instale o Node.js neste PC (https://nodejs.org, versão LTS).
+2. Dê dois cliques em INICIAR-SERVIDOR.bat. Ele mostra um endereço, ex.: http://192.168.0.15:3000
+   (se o Windows perguntar sobre o Firewall, clique em "Permitir acesso")
+3. Abra esse endereço nos celulares do mesmo Wi-Fi e toque em JOGAR ONLINE.
+   (Na rede de casa o microfone fica bloqueado por ser http; a voz funciona no modo online.)
+
+TREINO SOZINHO: toque em TREINO COM BOTS e escolha o mapa no menu.
+
+-----------------------------------------------------------------------
+CONTROLES NO CELULAR (segure na horizontal)
+-----------------------------------------------------------------------
+- Lado esquerdo: joystick para andar. Empurre tudo para frente para CORRER.
+- Lado direito: arraste para mirar.
+- TIRO (dos dois lados), PULO, AGACHAR (correndo = DESLIZAR), MIRA (zoom / luneta),
+  R recarrega, ARMA troca (ou toque na munição no canto)
+- Barra de cima: 🏆 placar, 💃 dança, 🔇/🎤 microfone, ☰ sair
+
+CONTROLES NO PC
+- WASD andar, Shift correr, mouse mira, clique atira, botão direito zoom,
+  Espaço pula, C ou Ctrl agacha (correndo = desliza), R recarrega,
+  1-4 ou Q troca arma, V microfone, G dança, Tab placar
+
+CONFIGURAÇÃO DE VOZ (no menu): "Voz do personagem" ou "Minha voz real".
+
+ARQUIVOS
+index.html, game.js, characters.js, weapons.js, maps.js, voice.js, shared.js,
+three.min.js (biblioteca 3D, licença MIT), server.js, package.json, render.yaml,
+INICIAR-SERVIDOR.bat, manifest.webmanifest, icon.svg
+Variáveis opcionais do servidor: PORT (porta), BOTS (jogadores mínimos com bots, padrão 6), MAP (mapa inicial 0-3)

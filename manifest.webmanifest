@@ -1,0 +1,1 @@
+{ "name": "NEON STRIKE", "short_name": "NEON STRIKE", "start_url": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#120a24", "theme_color": "#120a24", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
