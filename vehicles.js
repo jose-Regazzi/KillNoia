@@ -62,48 +62,77 @@
     return g;
   }
 
-  // ---------------- HELICÓPTERO (com metralhadora e lançadores) ----------------
+  // ---------------- HELICÓPTERO (leve, de reconhecimento — desenho próprio) ----------------
   function heli() {
-    var g = new T.Group(), paint = M(0x3a4a3a, { roughness: 0.55, metalness: 0.35 }), dark = M(0x22262a, { roughness: 0.5, metalness: 0.5 });
-    var glass = M(0x1a2a36, { roughness: 0.03, metalness: 0.8, envMapIntensity: 1.3, transparent: true, opacity: 0.85 });
-    var prof = [];
-    for (var i = 0; i <= 16; i++) { var t = i / 16, z = -2.2 + t * 5.2, r = Math.sin(Math.min(1, t * 1.15) * Math.PI) * 1.05 + 0.08; prof.push(new T.Vector2(Math.max(0.05, r), z)); }
-    var fus = G('fus', function () { var l = new T.LatheGeometry(prof, 24); l.rotateX(Math.PI / 2); l.scale(0.95, 1, 1); return l; });
-    mesh(fus, paint, 0, 1.75, 0, g);
-    var cano = G('cano', function () { return new T.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2); });
-    var cp = mesh(cano, glass, 0, 1.9, 1.6, g, -Math.PI / 2 + 0.45, 0, 0); cp.scale.set(0.82, 1.4, 0.75);
-    // cauda
-    var boom = mesh(G('boom', function () { return new T.CylinderGeometry(0.18, 0.42, 5.2, 12); }), paint, 0, 2.05, -4.6, g, Math.PI / 2 + 0.05, 0, 0);
-    mesh(G('fin', function () { return new T.BoxGeometry(0.08, 1.4, 0.9); }), paint, 0, 2.75, -7.0, g, 0.35, 0, 0);
-    mesh(G('stab', function () { return new T.BoxGeometry(1.8, 0.06, 0.5); }), paint, 0, 2.15, -6.6, g);
-    var tr = new T.Group(); tr.position.set(0.12, 2.9, -7.2); g.add(tr);
-    [0, Math.PI / 2].forEach(function (a) { mesh(G('tblade', function () { return new T.BoxGeometry(0.03, 1.3, 0.12); }), dark, 0, 0, 0, tr, a, 0, 0); });
-    // mastro e rotor principal
-    mesh(G('mast', function () { return new T.CylinderGeometry(0.12, 0.2, 0.7, 10); }), dark, 0, 3.0, 0.2, g);
-    mesh(G('hubh', function () { return new T.CylinderGeometry(0.32, 0.32, 0.18, 12); }), dark, 0, 3.35, 0.2, g);
-    var rotor = new T.Group(); rotor.position.set(0, 3.42, 0.2); g.add(rotor);
-    for (i = 0; i < 4; i++) { var bl = mesh(G('blade', function () { return new T.BoxGeometry(0.32, 0.04, 5.4); }), dark, 0, 0, 0, rotor, 0, i * Math.PI / 2, 0); bl.geometry = G('bladeOff', function () { var b = new T.BoxGeometry(0.32, 0.04, 5.4); b.translate(0, 0, 2.75); return b; }); }
-    var disc = new T.Mesh(new T.CircleGeometry(5.6, 40), new T.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.12, depthWrite: false, side: T.DoubleSide })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.02; rotor.add(disc);
-    // esquis
-    [-0.95, 0.95].forEach(function (x) {
-      mesh(G('skid', function () { return new T.CylinderGeometry(0.06, 0.06, 3.6, 8); }), dark, x, 0.12, 0.3, g, Math.PI / 2, 0, 0);
-      mesh(G('strut', function () { return new T.CylinderGeometry(0.05, 0.05, 1.0, 6); }), dark, x * 0.85, 0.6, 1.0, g, 0, 0, x > 0 ? 0.3 : -0.3);
-      mesh(G('strut', null), dark, x * 0.85, 0.6, -0.6, g, 0, 0, x > 0 ? 0.3 : -0.3);
+    var g = new T.Group();
+    var paint = M(0x8a6a44, { roughness: 0.45, metalness: 0.35, envMapIntensity: 0.9 }), paint2 = M(0x3e3226, { roughness: 0.5, metalness: 0.35 });
+    var dark = M(0x1c1e20, { roughness: 0.45, metalness: 0.6 }), steel = M(0x8a8e92, { roughness: 0.3, metalness: 0.9 });
+    var glass = M(0x2a3a44, { roughness: 0.02, metalness: 0.5, envMapIntensity: 1.6, transparent: true, opacity: 0.55 });
+    // cabine em forma de gota (perfil girado)
+    var prof = [], i;
+    var pts = [[0.02, -1.55], [0.35, -1.45], [0.62, -1.2], [0.78, -0.8], [0.84, -0.3], [0.85, 0.2], [0.82, 0.6], [0.74, 1.0], [0.58, 1.35], [0.36, 1.62], [0.12, 1.78], [0.02, 1.8]];
+    pts.forEach(function (q) { prof.push(new T.Vector2(q[0], q[1])); });
+    var cabGeo = G('hcab', function () { var l = new T.LatheGeometry(prof, 32); l.rotateX(Math.PI / 2); l.scale(0.92, 1.05, 1); l.computeVertexNormals(); return l; });
+    var cab = mesh(cabGeo, paint, 0, 1.55, 0.2, g);
+    // vidro dianteiro grande (metade da frente da gota)
+    var gl = G('hgl', function () { var l = new T.LatheGeometry(prof.slice(5), 32, -Math.PI * 0.42, Math.PI * 0.84); l.rotateX(Math.PI / 2); l.scale(0.935, 1.065, 1.01); return l; });
+    var gm = mesh(gl, glass, 0, 1.55, 0.2, g); gm.castShadow = false; gm.rotation.z = Math.PI; gm.position.y = 1.6;
+    // faixa escura e portas
+    mesh(G('hstripe', function () { return new T.CylinderGeometry(0.79, 0.79, 0.12, 32, 1, true); }), paint2, 0, 1.25, 0.2, g, Math.PI / 2, 0, 0);
+    [-1, 1].forEach(function (sd) {
+      mesh(G('hdoor', function () { return new T.BoxGeometry(0.02, 0.85, 0.05); }), dark, sd * 0.79, 1.55, -0.15, g, 0, 0, sd * 0.12);
+      mesh(G('hdoor', null), dark, sd * 0.76, 1.55, 0.75, g, 0, 0, sd * 0.12);
+      mesh(G('hwin', function () { return new T.BoxGeometry(0.03, 0.45, 0.65); }), glass, sd * 0.8, 1.75, 0.3, g, 0, 0, sd * 0.1).castShadow = false;
     });
-    // asas curtas com lançadores de mísseis
-    mesh(G('wing', function () { return new T.BoxGeometry(3.6, 0.1, 0.8); }), paint, 0, 1.45, 0.1, g);
-    [-1.6, 1.6].forEach(function (x) {
-      mesh(G('pod', function () { return new T.CylinderGeometry(0.22, 0.22, 1.4, 12); }), dark, x, 1.18, 0.2, g, Math.PI / 2, 0, 0);
-      mesh(G('podnose', function () { return new T.SphereGeometry(0.22, 12, 8); }), M(0xb8141c), x, 1.18, 0.9, g);
+    // capô do motor e escapamento
+    mesh(G('hcowl', function () { var c = new T.CapsuleGeometry(0.34, 0.9, 6, 16); c.rotateX(Math.PI / 2); return c; }), paint, 0, 2.2, -0.45, g);
+    mesh(G('hexh', function () { return new T.CylinderGeometry(0.09, 0.11, 0.35, 12); }), dark, 0.18, 2.3, -1.25, g, Math.PI / 2 + 0.3, 0, 0);
+    mesh(G('hintake', function () { return new T.BoxGeometry(0.3, 0.12, 0.25); }), dark, 0, 2.48, -0.05, g);
+    // cone de cauda fino
+    mesh(G('hboom', function () { return new T.CylinderGeometry(0.09, 0.3, 4.2, 14); }), paint, 0, 1.9, -3.25, g, -Math.PI / 2 + 0.06, 0, 0);
+    mesh(G('hboomS', function () { return new T.CylinderGeometry(0.095, 0.3, 0.12, 14); }), paint2, 0, 1.97, -2.0, g, -Math.PI / 2 + 0.06, 0, 0);
+    // empenagem em T/V
+    mesh(G('hstab', function () { return new T.BoxGeometry(1.5, 0.05, 0.42); }), paint, 0, 1.78, -5.0, g);
+    [-1, 1].forEach(function (sd) { mesh(G('hplate', function () { return new T.BoxGeometry(0.04, 0.38, 0.4); }), paint2, sd * 0.75, 1.82, -5.0, g); });
+    mesh(G('hfinU', function () { return new T.BoxGeometry(0.05, 0.9, 0.5); }), paint, 0, 2.15, -5.25, g, -0.45, 0, 0);
+    mesh(G('hfinD', function () { return new T.BoxGeometry(0.05, 0.6, 0.4); }), paint, 0, 1.45, -5.15, g, 0.5, 0, 0);
+    var tr = new T.Group(); tr.position.set(0.14, 2.35, -5.45); g.add(tr);
+    mesh(G('thub', function () { return new T.CylinderGeometry(0.05, 0.05, 0.1, 8); }), dark, 0, 0, 0, tr, 0, 0, Math.PI / 2);
+    mesh(G('tblade', function () { return new T.BoxGeometry(0.025, 1.25, 0.1); }), dark, 0.03, 0, 0, tr);
+    // mastro, prato e rotor principal de 5 pás
+    mesh(G('hmast', function () { return new T.CylinderGeometry(0.07, 0.1, 0.55, 10); }), steel, 0, 2.72, 0.05, g);
+    mesh(G('hswash', function () { return new T.CylinderGeometry(0.2, 0.2, 0.06, 16); }), steel, 0, 2.62, 0.05, g);
+    var rotor = new T.Group(); rotor.position.set(0, 3.0, 0.05); g.add(rotor);
+    mesh(G('hhub', function () { return new T.CylinderGeometry(0.22, 0.18, 0.14, 10); }), dark, 0, 0, 0, rotor);
+    var bladeG = G('hblade5', function () { var b = new T.BoxGeometry(0.22, 0.03, 4.0); b.translate(0, 0, 2.15); return b; });
+    for (i = 0; i < 5; i++) { var bl = new T.Mesh(bladeG, dark); bl.rotation.y = i * Math.PI * 2 / 5; bl.rotation.z = 0.04; bl.castShadow = true; rotor.add(bl); }
+    var disc = new T.Mesh(new T.RingGeometry(0.4, 6.1, 48), new T.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.1, depthWrite: false, side: T.DoubleSide })); disc.rotation.x = -Math.PI / 2; rotor.add(disc);
+    // esquis com travessas
+    [-1, 1].forEach(function (sd) {
+      mesh(G('hskid', function () { var c = new T.CylinderGeometry(0.045, 0.045, 2.8, 10); c.rotateX(Math.PI / 2); return c; }), dark, sd * 0.95, 0.06, 0.15, g);
+      mesh(G('hskidTip', function () { return new T.TorusGeometry(0.18, 0.045, 8, 12, Math.PI / 2); }), dark, sd * 0.95, 0.24, 1.55, g, 0, Math.PI / 2, 0);
     });
-    // metralhadora no queixo
-    var gun = new T.Group(); gun.position.set(0, 0.95, 2.4); g.add(gun);
-    mesh(G('turret', function () { return new T.SphereGeometry(0.25, 12, 10); }), dark, 0, 0, 0, gun);
-    mesh(G('barrel', function () { return new T.CylinderGeometry(0.05, 0.05, 1.1, 8); }), dark, 0, -0.05, 0.55, gun, Math.PI / 2, 0, 0);
-    // luzes
-    mesh(G('navR', function () { return new T.SphereGeometry(0.07, 8, 6); }), M(0xff2020, { emissive: 0xff2020, emissiveIntensity: 2 }), -1.8, 1.45, 0.1, g);
-    mesh(G('navR', null), M(0x20ff40, { emissive: 0x20ff40, emissiveIntensity: 2 }), 1.8, 1.45, 0.1, g);
-    g.userData = { rotor: rotor, tailRotor: tr, gun: gun, kind: 'heli', seat: new T.Vector3(0, 1.4, 1.2) };
+    [-0.55, 0.9].forEach(function (z) {
+      var ct = mesh(G('hcross', function () { return new T.TorusGeometry(1.0, 0.04, 8, 24, Math.PI); }), dark, 0, 0.06, z, g, 0, 0, 0);
+      ct.scale.set(0.95, 0.95, 1);
+    });
+    // casulo de metralhadora (esq.) e lançador de foguetes (dir.)
+    var gun = new T.Group(); gun.position.set(-1.05, 1.0, 0.6); g.add(gun);
+    mesh(G('hpylon', function () { return new T.BoxGeometry(0.5, 0.06, 0.25); }), dark, 0.3, 0.2, -0.1, gun);
+    mesh(G('hgunbody', function () { var c = new T.CylinderGeometry(0.13, 0.13, 0.9, 12); c.rotateX(Math.PI / 2); return c; }), dark, 0, 0, 0, gun);
+    var barrels = new T.Group(); barrels.position.z = 0.45; gun.add(barrels);
+    for (i = 0; i < 6; i++) { var a = i / 6 * Math.PI * 2; mesh(G('hbarrel', function () { var c = new T.CylinderGeometry(0.018, 0.018, 0.7, 6); c.rotateX(Math.PI / 2); return c; }), steel, Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0.35, barrels); }
+    var pod = new T.Group(); pod.position.set(1.05, 1.0, 0.5); g.add(pod);
+    mesh(G('hpylon', null), dark, -0.3, 0.2, -0.1, pod);
+    mesh(G('hpod', function () { var c = new T.CylinderGeometry(0.2, 0.2, 1.0, 14); c.rotateX(Math.PI / 2); return c; }), M(0x4a5040, { roughness: 0.6, metalness: 0.3 }), 0, 0, 0, pod);
+    for (i = 0; i < 7; i++) { var a2 = i / 6 * Math.PI * 2, rr = i === 6 ? 0 : 0.11; mesh(G('htube', function () { return new T.CircleGeometry(0.04, 10); }), M(0x0a0a0a), Math.cos(a2) * rr, Math.sin(a2) * rr, 0.505, pod); }
+    // antenas, luzes de navegação e farol
+    mesh(G('hant', function () { return new T.CylinderGeometry(0.01, 0.01, 0.5, 4); }), dark, 0, 2.5, -1.6, g, -0.5, 0, 0);
+    mesh(G('navR', function () { return new T.SphereGeometry(0.05, 8, 6); }), M(0xff2020, { emissive: 0xff2020, emissiveIntensity: 2 }), -0.78, 1.82, -5.0, g);
+    mesh(G('navR', null), M(0x20ff40, { emissive: 0x20ff40, emissiveIntensity: 2 }), 0.78, 1.82, -5.0, g);
+    var beacon = mesh(G('navR', null), M(0xff3030, { emissive: 0xff3030, emissiveIntensity: 3 }), 0, 2.62, -0.9, g);
+    mesh(G('hlight', function () { return new T.SphereGeometry(0.07, 10, 8); }), M(0xffffff, { emissive: 0xfff2d0, emissiveIntensity: 1.5 }), 0, 0.85, 1.55, g);
+    g.userData = { rotor: rotor, tailRotor: tr, gun: barrels, beacon: beacon, kind: 'heli', seat: new T.Vector3(0.35, 1.3, 0.6) };
     return g;
   }
 

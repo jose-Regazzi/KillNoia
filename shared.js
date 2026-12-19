@@ -44,7 +44,7 @@
     { name: 'METRALHADORA DO HELICÓPTERO', type: 'helimg', dmg: 100, head: 1, rate: 0.085, mag: 0, reload: 0, spread: 0.012, auto: true, pellets: 1, zoom: 75, kick: 0 },
     { name: 'MÍSSIL', type: 'missile', dmg: 0, head: 1, rate: 1.4, mag: 0, reload: 0, spread: 0, auto: false, pellets: 1, zoom: 75, kick: 0 }
   ];
-  var RAM = 9, HELI_MG = 10, MISSILE = 11;
+  var RAM = 9, HELI_MG = 10, MISSILE = 11, HELI_HP = 1500;
   // dano no modo BARRA DE VIDA (por bala / chumbo); cabeça x1.6
   var DMG_VIDA = [34, 28, 25, 15, 100, 22, 55, 65, 0];
   var LONGS = [0, 1, 4], MIDS = [5, 3], SECONDARIES = [2, 6], KNIFE = 7, GREN = 8, GREN_PER_LIFE = 2;
@@ -475,7 +475,7 @@
     this.ending = 0;
   }
   Room.prototype.resetVehicles = function () {
-    this.veh = (MAP.vehicles || []).map(function (v, i) { return { id: i + 1, type: v.type, color: v.color || 0, x: v.x, y: 0, z: v.z, ry: v.ry || 0, rx: 0, driver: 0, sx: v.x, sz: v.z, sry: v.ry || 0 }; });
+    this.veh = (MAP.vehicles || []).map(function (v, i) { return { id: i + 1, type: v.type, color: v.color || 0, x: v.x, y: 0, z: v.z, ry: v.ry || 0, rx: 0, driver: 0, sx: v.x, sz: v.z, sry: v.ry || 0, hp: HELI_HP }; });
   };
   Room.prototype.vehOf = function (p) { var r = null; this.veh.forEach(function (v) { if (v.driver === p.id) r = v; }); return r; };
   Room.prototype.freeVeh = function (p) {
@@ -614,6 +614,20 @@
   };
   Room.prototype.damage = function (from, target, dmg, head, wi) {
     if (target.dead || from.dead || target === from || target.protT > 0 || this.ending > 0) return;
+    // dentro do helicóptero o piloto não morre: o dano vai para a blindagem do helicóptero
+    var hv = this.vehOf(target);
+    if (hv && hv.type === 'heli') {
+      var vd = wi === -1 ? dmg * 5 : wi === RAM ? 0 : (DMG_VIDA[wi] || 25);
+      hv.hp = Math.max(0, (hv.hp === undefined ? HELI_HP : hv.hp) - vd);
+      this.io.broadcast({ t: 'vhp', id: hv.id, hp: hv.hp, by: from.id });
+      if (hv.hp > 0) return;
+      this.io.broadcast({ t: 'boom', x: hv.x, y: hv.y + 1.5, z: hv.z, g: 0, id: from.id, big: 1 });
+      this.freeVeh(target);
+      hv.x = hv.sx; hv.z = hv.sz; hv.y = 0; hv.ry = hv.sry; hv.rx = 0; hv.hp = HELI_HP;
+      this.io.broadcast({ t: 'veh', id: hv.id, driver: 0, x: hv.x, y: hv.y, z: hv.z, ry: hv.ry });
+      this.io.broadcast({ t: 'vhp', id: hv.id, hp: hv.hp });
+      dmg = target.hp; wi = -1;
+    }
     target.hp = Math.max(0, target.hp - dmg);
     this.io.broadcast({ t: 'dmg', id: target.id, by: from.id, hp: target.hp, head: head });
     if (target.hp <= 0) {
@@ -778,7 +792,7 @@
   var api = {
     CHARACTERS: CHARACTERS, SKINS: SKINS, MAPS: MAPS, BOXES: BOXES, SPAWNS: SPAWNS, HALF: HALF, WEAPONS: WEAPONS, PRIMARIES: PRIMARIES, LONGS: LONGS, MIDS: MIDS, SECONDARIES: SECONDARIES, KNIFE: KNIFE, GREN: GREN, GREN_PER_LIFE: GREN_PER_LIFE, KNIVES: KNIVES, GRENADES: GRENADES, MODES: MODES, cleanLo: cleanLo, simGrenade: simGrenade, FUSE: FUSE, MATCH_TIME: MATCH_TIME, KILL_LIMIT: KILL_LIMIT,
     GRAVITY: GRAVITY, RADIUS: RADIUS, HEIGHT: HEIGHT, EYE: EYE,
-    setMap: setMap, mapIndex: function () { return MAP_INDEX; }, bounds: function () { return [HX, HZ]; }, vehBlocked: vehBlocked, RAM: RAM, HELI_MG: HELI_MG, MISSILE: MISSILE,
+    setMap: setMap, mapIndex: function () { return MAP_INDEX; }, bounds: function () { return [HX, HZ]; }, vehBlocked: vehBlocked, HELI_HP: HELI_HP, RAM: RAM, HELI_MG: HELI_MG, MISSILE: MISSILE,
     move: move, groundAt: groundAt, rayMap: rayMap, rayPlayer: rayPlayer, rayBox: rayBox, lerpAngle: lerpAngle,
     Room: Room
   };

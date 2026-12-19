@@ -8,7 +8,15 @@ O QUE TEM NO JOGO (versão 4)
 - VEÍCULOS na avenida: carros, helicópteros (metralhadora + mísseis), bicicleta elétrica
   e patinete. Chegue perto e toque ENTRAR (no PC: tecla E).
     Carro/bike/patinete: joystick acelera e vira; passar por cima elimina.
-    Helicóptero: SOBE/DESCE nos botões (PC: Espaço/C), TIRO = metralhadora, 💣 = míssil.
+    Helicóptero (PC): W/S sobe e desce, A/D gira, mouse inclina o nariz (para baixo anda
+      para frente, para cima volta) e mira; botão esquerdo = metralhadora, direito = míssil.
+    Helicóptero (celular): joystick para cima/baixo sobe e desce, para os lados gira;
+      arraste a tela para inclinar e mirar; TIRO = metralhadora, 💣 = míssil.
+    Câmeras do helicóptero: TRÁS, CABINE e LONGE (PC: Q, celular: botão CÂMERA).
+    A metralhadora atira para onde o nariz aponta (círculo verde do painel).
+    Dentro do helicóptero o piloto não morre com tiros: quem leva o dano é a BLINDAGEM.
+    Se a blindagem acabar, o helicóptero explode.
+    Carro (PC): W/S acelera e dá ré, A/D vira, Espaço freia.
 - TELA DO SERVIDOR: lista de salas mostrando quem está em cada uma.
   Cada mapa tem a sua sala de espera, em dois modos:
     1 TIRO .......... qualquer acerto elimina

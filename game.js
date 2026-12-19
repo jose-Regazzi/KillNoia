@@ -463,6 +463,7 @@
         if (!$('board').classList.contains('hidden')) renderBoard();
         break;
       case 'veh': vehMsg(m); break;
+      case 'vhp': if (vehs[m.id]) { var vh = vehs[m.id]; if (m.hp < (vh.hp === undefined ? S.HELI_HP : vh.hp) && vh.driver === myId) { vignetteA = Math.min(0.6, vignetteA + 0.15); shake = Math.min(0.6, shake + 0.15); } vh.hp = m.hp; } break;
       case 'missile': missileFx(m); break;
       case 'shot':
         if (m.id === myId) return;
@@ -541,9 +542,10 @@
   }
 
   var lobbyWs = null, lobbyRooms = [], lobbyTab = 'all', waitRoom = -1;
-  function openLobby() {
+  function openLobby(retry) {
+    if (!retry) openLobby.tries = 0;
     $('lobby').classList.remove('hidden'); $('menu').classList.add('hidden');
-    $('lobbyStatus').textContent = 'Conectando ao servidor...'; $('roomList').innerHTML = '';
+    if (!retry) { $('lobbyStatus').textContent = 'Conectando ao servidor...'; $('roomList').innerHTML = ''; }
     if (lobbyWs && lobbyWs.readyState <= 1) { lobbyWs.send(JSON.stringify({ t: 'lobby' })); return; }
     var url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
     var ws;
@@ -551,7 +553,7 @@
     lobbyWs = ws; ws.binaryType = 'arraybuffer';
     var opened = false;
     ws.onopen = function () {
-      opened = true;
+      opened = true; openLobby.tries = 0; $('lobbyStatus').textContent = 'Conectado.';
       ws.send(JSON.stringify({ t: 'lobby' }));
       net = { send: function (m) { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, close: function () { ws.onclose = null; ws.close(); if (lobbyWs === ws) lobbyWs = null; } };
       net.sendBin = function (b) { if (ws.readyState === 1 && ws.bufferedAmount < 64000) ws.send(b); };
@@ -567,7 +569,14 @@
       lobbyWs = null;
       if (mode === 'game' && online) { leaveGame(); $('status').textContent = 'Conexão com o servidor perdida.'; return; }
       net = null;
-      $('lobbyStatus').textContent = opened ? 'Conexão perdida. Toque em VOLTAR e tente de novo.' : 'Servidor não encontrado. Rode o servidor (veja LEIA-ME) e abra o endereço dele.';
+      if (location.protocol === 'file:') { $('lobbyStatus').textContent = 'O jogo foi aberto direto do arquivo. Para jogar online, abra o endereço do servidor (o link do Render, ou http://localhost:3000 com o INICIAR-SERVIDOR.bat rodando).'; return; }
+      openLobby.tries = (openLobby.tries || 0) + 1;
+      if (!opened && openLobby.tries <= 6 && !$('lobby').classList.contains('hidden')) {
+        $('lobbyStatus').textContent = 'Acordando o servidor... tentativa ' + openLobby.tries + ' de 6 (no plano grátis pode levar até 1 minuto)';
+        setTimeout(function () { if (!$('lobby').classList.contains('hidden')) openLobby(true); }, 8000);
+        return;
+      }
+      $('lobbyStatus').textContent = opened ? 'Conexão perdida. Toque em VOLTAR e tente de novo.' : 'Servidor não encontrado. Confira se abriu o endereço do servidor (link do Render) e se todos os arquivos foram enviados ao GitHub.';
     };
   }
   function closeLobby() {
@@ -912,7 +921,7 @@
     if (e.code === 'Space') { input.jump = true; e.preventDefault(); }
     if (e.code === 'KeyR') reload();
     if (e.code === 'KeyE') useVehicle();
-    if (e.code === 'KeyQ') nextSlot();
+    if (e.code === 'KeyQ') { if (me.veh && me.veh.type === 'heli') switchHeliCam(); else nextSlot(); }
     if (e.code === 'KeyF') throwGrenade();
     if (e.code.indexOf('Digit') === 0) { var n = +e.code.slice(5) - 1; if (n >= 0 && n < 5) swap(me.slots[n]); }
     if (e.code === 'KeyG') toggleDance();
@@ -994,7 +1003,7 @@
   function tap(id, fn) { $(id).addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); fn(); var el = this; el.classList.add('press'); setTimeout(function () { el.classList.remove('press'); }, 120); }); }
   tap('bJump', function () { input.jump = true; });
   tap('bReload', function () { reload(); });
-  tap('bSwap', function () { nextSlot(); });
+  tap('bSwap', function () { if (me.veh && me.veh.type === 'heli') switchHeliCam(); else nextSlot(); });
   tap('bCrouch', function () { crouchPress(); });
   tap('bAim', function () { if (TYPE() !== 'knife' && TYPE() !== 'grenade') me.ads = !me.ads; });
   tap('bGren', function () { throwGrenade(); });
@@ -1358,30 +1367,45 @@
     }
   }
   var hold = { up: false, down: false }, camDrag = false;
+  var heliCam = 0, HELI_CAMS = ['TRÁS', 'CABINE', 'LONGE'];
+  function switchHeliCam() { heliCam = (heliCam + 1) % 3; toast('Câmera: ' + HELI_CAMS[heliCam]); sfxUi(1200); }
+  function aimPitch() { return Math.max(-0.5, Math.min(0.9, -me.pitch * 0.9 + 0.05)); }
+  function gunDir(v, out) { var ap = aimPitch(), c = Math.cos(ap); return out.set(Math.sin(v.ry) * c, -Math.sin(ap), Math.cos(v.ry) * c); }
   function heliShoot(v) {
-    camera.getWorldPosition(_o); camera.getWorldDirection(_dir);
-    var gun = v.obj.userData.gun; gun.getWorldPosition(_tip);
-    // ponto mirado pela câmera
-    var o = [_o.x, _o.y, _o.z], d0 = [_dir.x, _dir.y, _dir.z], aimT = S.rayMap(o, d0, 200);
-    var aim = _o.clone().add(_dir.clone().multiplyScalar(aimT));
-    _d.copy(aim).sub(_tip).normalize(); _d.x += (Math.random() - 0.5) * 0.03; _d.y += (Math.random() - 0.5) * 0.03; _d.z += (Math.random() - 0.5) * 0.03; _d.normalize();
-    var go = [_tip.x, _tip.y, _tip.z], gd = [_d.x, _d.y, _d.z], tMap = S.rayMap(go, gd, 200), best = null, bt = Infinity, bh = false;
+    v.obj.updateMatrixWorld(true);
+    v.obj.userData.gun.getWorldPosition(_tip); _tip.add(gunDir(v, _d).clone().multiplyScalar(0.8));
+    gunDir(v, _d); _d.x += (Math.random() - 0.5) * 0.025; _d.y += (Math.random() - 0.5) * 0.025; _d.z += (Math.random() - 0.5) * 0.025; _d.normalize();
+    var go = [_tip.x, _tip.y, _tip.z], gd = [_d.x, _d.y, _d.z], tMap = S.rayMap(go, gd, 220), best = null, bt = Infinity, bh = false;
     for (var id in players) { var q = players[id]; if (+id === myId || q.dead) continue; var r = S.rayPlayer(go, gd, q); if (r.t < bt) { bt = r.t; best = q; bh = r.head; } }
     var tEnd = best && bt < tMap ? bt : tMap;
     _e.set(go[0] + gd[0] * tEnd, go[1] + gd[1] * tEnd, go[2] + gd[2] * tEnd);
-    tracer(_tip.clone(), _e.clone(), 0xffe080); spark(_e, best && bt < tMap ? 0xff3b5c : 0xffd27a, 3);
+    tracer(_tip.clone(), _e.clone(), 0xffe080); spark(_e, best && bt < tMap ? 0xff3b5c : 0xffd27a, 4);
     if (best && bt < tMap) { net.send({ t: 'hit', id: best.id, w: S.HELI_MG, n: 1, head: bh }); best.ch.flash(); showHit(bh); sfxHit(bh); }
     net.send({ t: 'shot', o: go.map(function (c) { return +c.toFixed(2); }), e: [+_e.x.toFixed(2), +_e.y.toFixed(2), +_e.z.toFixed(2)], w: 0 });
-    sfxShot(0.5, 0, 0); shake = Math.min(0.5, shake + 0.08);
+    sfxShot(0.5, 0, 0); shake = Math.min(0.4, shake + 0.05); v.spin = 1;
   }
   function fireMissile() {
     var v = me.veh; if (!v || v.type !== 'heli' || misT > 0 || ending) return;
     misT = 1.4;
-    camera.getWorldPosition(_o); camera.getWorldDirection(_dir);
-    var o = [v.x + Math.cos(v.ry) * 1.6, v.y + 1.2, v.z - Math.sin(v.ry) * 1.6];
-    var aimT = S.rayMap([_o.x, _o.y, _o.z], [_dir.x, _dir.y, _dir.z], 200), aim = _o.clone().add(_dir.clone().multiplyScalar(aimT));
-    var d = aim.clone().sub(new T.Vector3(o[0], o[1], o[2])).normalize();
+    var d = gunDir(v, new T.Vector3());
+    var o = [v.x + Math.cos(v.ry) * 1.05 + d.x * 1.2, v.y + 1.0 + d.y * 1.2, v.z - Math.sin(v.ry) * 1.05 + d.z * 1.2];
     net.send({ t: 'missile', o: o.map(function (c) { return +c.toFixed(2); }), d: [+d.x.toFixed(3), +d.y.toFixed(3), +d.z.toFixed(3)] });
+  }
+  var _hp = new T.Vector3(), ladderBuilt = false;
+  function heliHud(v) {
+    if (!ladderBuilt) { ladderBuilt = true; var h = ''; for (var a = -60; a <= 60; a += 10) h += '<div data-a="' + a + '" class="' + (a === 0 ? 'z' : '') + '"><span>' + Math.abs(a) + '</span><span class="r">' + Math.abs(a) + '</span></div>'; $('hLadder').innerHTML = h; var c = ''; for (var k = -2; k < 3; k++) for (var dgr = 0; dgr < 360; dgr += 15) c += '<span style="display:inline-block;width:30px;text-align:center">' + ({ 0: 'N', 90: 'L', 180: 'S', 270: 'O' }[dgr] || (dgr % 45 === 0 ? '|' : '·')) + '</span>'; $('hCompIn').innerHTML = c; }
+    var ap = aimPitch() * 57.3, H = $('hLadder').clientHeight || 150;
+    var lines = $('hLadder').children;
+    for (var i = 0; i < lines.length; i++) { var a2 = +lines[i].dataset.a; lines[i].style.top = (H / 2 + (a2 - ap) * 3.2) + 'px'; }
+    $('hSpd').textContent = ('00' + Math.round(v.spd * 3.6)).slice(-3);
+    $('hAlt').textContent = ('00' + Math.round(v.y)).slice(-3);
+    var hd = ((Math.atan2(Math.sin(v.ry), -Math.cos(v.ry)) * 57.3) + 360) % 360;
+    $('hCompIn').style.left = (70 - (hd / 15) * 30 - 2 * 24 * 30 - 15) + 'px';
+    $('hMis').textContent = misT > 0 ? misT.toFixed(1) + 's' : 'PRONTO';
+    $('hArm').style.width = Math.max(0, (v.hp === undefined ? S.HELI_HP : v.hp) / S.HELI_HP * 100) + '%';
+    // mira = para onde o nariz/metralhadora aponta
+    v.obj.userData.gun.getWorldPosition(_hp); _hp.add(gunDir(v, _d).multiplyScalar(60)); _hp.project(camera);
+    var r = $('hRet'); r.style.left = ((_hp.x + 1) / 2 * 100) + '%'; r.style.top = ((1 - _hp.y) / 2 * 100) + '%'; r.style.visibility = _hp.z < 1 ? 'visible' : 'hidden';
   }
   function missileFx(m) {
     var obj = VEH_MODELS.missile(); scene.add(obj);
@@ -1404,7 +1428,7 @@
       }
       var o = v.obj, ud = o.userData;
       o.position.set(v.x, v.y, v.z); o.rotation.set(0, v.ry, 0); o.rotateX(v.rx || 0); o.rotateZ(v.rz || 0);
-      if (ud.rotor) { ud.rotor.rotation.y = v.rot; ud.tailRotor.rotation.x = v.rot * 1.6; }
+      if (ud.rotor) { ud.rotor.rotation.y = v.rot; ud.tailRotor.rotation.x = v.rot * 1.6; if (v.spin > 0) { ud.gun.rotation.z += dt * 40 * v.spin; v.spin = Math.max(0, v.spin - dt * 2); } if (ud.beacon) ud.beacon.visible = (performance.now() % 1200) < 150; }
       if (ud.wheels) ud.wheels.forEach(function (w) { w.rotation.x = v.rot; });
       // quem está pilotando
       var dp = v.driver && players[v.driver];
@@ -1427,22 +1451,41 @@
     if (show) { var label = me.veh ? 'SAIR' : 'ENTRAR'; if ($('bUse').textContent !== label) $('bUse').textContent = label; $('useHint').textContent = 'E — ' + (me.veh ? 'SAIR DO ' + VTYPE[me.veh.type].name : 'ENTRAR: ' + VTYPE[nv.type].name); }
     document.body.classList.toggle('inveh', !!me.veh);
     document.body.classList.toggle('inheli', !!(me.veh && me.veh.type === 'heli'));
+    $('heliHud').classList.toggle('hidden', !(me.veh && me.veh.type === 'heli' && !me.dead));
+    if (me.veh && me.veh.type === 'heli' && !me.dead) heliHud(me.veh);
     var hl = me.veh && me.veh.type === 'heli';
-    if (hl !== updateVehicles.hl) { updateVehicles.hl = hl; $('bJump').textContent = hl ? 'SOBE' : 'PULO'; $('bCrouch').textContent = hl ? 'DESCE' : 'AGACHAR'; }
+    if (hl !== updateVehicles.hl) { updateVehicles.hl = hl; $('bJump').textContent = hl ? 'SOBE' : 'PULO'; $('bCrouch').textContent = hl ? 'DESCE' : 'AGACHAR'; $('bSwap').textContent = hl ? 'CÂMERA' : 'ARMA'; }
   }
   function vehCamera(dt) {
-    var v = me.veh, VT = VTYPE[v.type];
+    var v = me.veh;
     vm.visible = false;
-    var dist = v.type === 'heli' ? 13 : v.type === 'car' ? 7 : 4.2, hgt = v.type === 'heli' ? 3.5 : v.type === 'car' ? 2.4 : 1.9;
-    var tgt = new T.Vector3(v.x, v.y + hgt * 0.6, v.z);
-    var cp = Math.cos(me.pitch), dir = [Math.sin(me.yaw) * cp, -Math.sin(me.pitch) + hgt / dist * 0.6, Math.cos(me.yaw) * cp];
-    var len = Math.hypot(dir[0], dir[1], dir[2]); dir = [dir[0] / len, dir[1] / len, dir[2] / len];
-    var t = Math.min(dist, S.rayMap([tgt.x, tgt.y, tgt.z], dir, dist) - 0.3);
-    camPos.set(tgt.x + dir[0] * t, Math.max(0.4, tgt.y + dir[1] * t), tgt.z + dir[2] * t);
-    camera.position.lerp(camPos, Math.min(1, dt * 10));
-    camera.lookAt(tgt.x - dir[0] * 20, tgt.y - dir[1] * 20 + (v.type === 'heli' ? 0 : 1.5), tgt.z - dir[2] * 20);
-    if (shake > 0) { camera.rotation.x += (Math.random() - 0.5) * shake * 0.04; camera.rotation.y += (Math.random() - 0.5) * shake * 0.04; }
     if (Math.abs(camera.fov - 75) > 0.05) { camera.fov = 75; camera.updateProjectionMatrix(); }
+    if (v.type === 'heli') {
+      var gd = gunDir(v, new T.Vector3()), fx = Math.sin(v.ry), fz = Math.cos(v.ry);
+      if (heliCam === 1) { // cabine
+        v.obj.updateMatrixWorld(true);
+        var cp = v.obj.localToWorld(new T.Vector3(0.35, 1.85, 0.9));
+        camera.position.copy(cp); camera.lookAt(cp.x + gd.x * 10, cp.y + gd.y * 10, cp.z + gd.z * 10);
+        camera.rotateZ(-(v.rz || 0));
+      } else {
+        var dist = heliCam === 2 ? 26 : 13, hh = heliCam === 2 ? 8 : 3.6;
+        var tgt = new T.Vector3(v.x, v.y + 1.8, v.z), bk = [-fx, 0.28 + hh / dist * 0.2, -fz], l = Math.hypot(bk[0], bk[1], bk[2]); bk = [bk[0] / l, bk[1] / l, bk[2] / l];
+        var t = Math.min(dist, S.rayMap([tgt.x, tgt.y, tgt.z], bk, dist) - 0.3);
+        camPos.set(tgt.x + bk[0] * t + Math.cos(v.ry) * -1.2, Math.max(0.6, tgt.y + bk[1] * t), tgt.z + bk[2] * t - Math.sin(v.ry) * -1.2);
+        camera.position.lerp(camPos, Math.min(1, dt * 6));
+        camera.lookAt(tgt.x + gd.x * 30, tgt.y + gd.y * 30 + 2, tgt.z + gd.z * 30);
+      }
+    } else {
+      var dist2 = v.type === 'car' ? 7 : 4.2, hgt = v.type === 'car' ? 2.4 : 1.9;
+      var tg2 = new T.Vector3(v.x, v.y + hgt * 0.6, v.z);
+      var c2 = Math.cos(me.pitch), dir = [Math.sin(me.yaw) * c2, -Math.sin(me.pitch) + hgt / dist2 * 0.6, Math.cos(me.yaw) * c2];
+      var len = Math.hypot(dir[0], dir[1], dir[2]); dir = [dir[0] / len, dir[1] / len, dir[2] / len];
+      var t2 = Math.min(dist2, S.rayMap([tg2.x, tg2.y, tg2.z], dir, dist2) - 0.3);
+      camPos.set(tg2.x + dir[0] * t2, Math.max(0.4, tg2.y + dir[1] * t2), tg2.z + dir[2] * t2);
+      camera.position.lerp(camPos, Math.min(1, dt * 10));
+      camera.lookAt(tg2.x - dir[0] * 20, tg2.y - dir[1] * 20 + 1.5, tg2.z - dir[2] * 20);
+    }
+    if (shake > 0) { camera.rotation.x += (Math.random() - 0.5) * shake * 0.03; camera.rotation.y += (Math.random() - 0.5) * shake * 0.03; }
   }
 
   var clock = new T.Clock(), menuT = 0;

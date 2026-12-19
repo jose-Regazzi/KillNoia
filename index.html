@@ -189,8 +189,25 @@
   .tbtn.on { background: rgba(255, 122, 26, .6); } .tbtn.press { background: rgba(255, 122, 26, .6); }
   .tbtn.fire { background: rgba(216, 52, 58, .5); font-size: 14px; }
   .tbtn.off { display: none; }
-  body.inveh #bAim, body.inveh #bReload, body.inveh #bSwap { display: none; }
+  body.inveh #bAim, body.inveh #bReload, body.inveh:not(.inheli) #bSwap { display: none; }
   body.inveh:not(.inheli) #bFire, body.inveh:not(.inheli) #bFire2, body.inveh:not(.inheli) #bGren, body.inveh:not(.inheli) #bCrouch, body.inveh:not(.inheli) #bJump { display: none; }
+  #heliHud { position: fixed; inset: 0; pointer-events: none; z-index: 5; color: #5dff8a; font-family: Consolas, monospace; text-shadow: 0 0 4px rgba(0,0,0,.6); }
+  #heliHud .hbar { position: absolute; top: 28%; height: 40%; width: 4px; background: rgba(93,255,138,.7); box-shadow: 0 0 6px #5dff8a; }
+  #heliHud .hbar.l { left: calc(50% - 150px); } #heliHud .hbar.r { left: calc(50% + 146px); }
+  #hLadder { position: absolute; left: calc(50% - 130px); width: 260px; top: 28%; height: 40%; overflow: hidden; }
+  #hLadder div { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed rgba(93,255,138,.75); font-size: 11px; }
+  #hLadder div span { position: absolute; top: -8px; left: -2px; } #hLadder div span.r { left: auto; right: -2px; }
+  #hLadder div.z { border-top-style: solid; }
+  #heliHud .hret { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; transform: translate(-50%, -50%); }
+  #heliHud .hbox { position: absolute; top: 71%; border: 2px solid rgba(93,255,138,.8); padding: 1px 8px; font-size: 13px; font-weight: 700; letter-spacing: 1px; background: rgba(0,30,10,.25); }
+  #heliHud .hbox b { display: block; font-size: 15px; } #heliHud .hbox.sp { left: calc(50% - 150px); } #heliHud .hbox.al { left: calc(50% + 70px); }
+  #hComp { position: absolute; left: calc(50% - 70px); width: 140px; top: 72%; height: 22px; overflow: hidden; border-bottom: 2px solid rgba(93,255,138,.8); }
+  #hCompIn { position: absolute; top: 0; white-space: nowrap; font-size: 13px; font-weight: 700; }
+  #hComp i { position: absolute; left: 50%; bottom: 0; width: 2px; height: 8px; background: #5dff8a; }
+  #hWeap { position: absolute; left: 14px; bottom: 16%; border: 2px solid rgba(255,255,255,.5); background: rgba(0,0,0,.35); color: #fff; padding: 6px 10px; font-size: 12px; letter-spacing: 1px; }
+  #hWeap b { color: #ffd23f; }
+  body.inheli #cross, body.inveh #ammoBox { display: none; }
+  body.inveh #useHint { top: auto; bottom: 6px; font-size: 12px; padding: 4px 10px; }
   #useHint { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 800; letter-spacing: 1px; font-size: 14px; pointer-events: none; z-index: 6; }
   #touch.editing .tbtn { outline: 2px dashed var(--acc2); outline-offset: 3px; }
   #touch.editing .tbtn.sel { background: rgba(255,210,63,.55); }
@@ -289,6 +306,15 @@
   <div id="adsDot"></div>
   <canvas id="minimap" width="240" height="240"></canvas>
   <div id="useHint" class="hidden"></div>
+  <div id="heliHud" class="hidden">
+    <div class="hbar l"></div><div class="hbar r"></div>
+    <div id="hLadder"></div>
+    <svg class="hret" id="hRet" viewBox="-30 -30 60 60"><circle r="9" fill="none" stroke="#5dff8a" stroke-width="2"/><path d="M-22 0H-12M12 0H22M0 -22V-12M0 12V22" stroke="#5dff8a" stroke-width="2"/></svg>
+    <div class="hbox sp">SPEED<b id="hSpd">000</b></div>
+    <div class="hbox al">ALT<b id="hAlt">000</b></div>
+    <div id="hComp"><div id="hCompIn"></div><i></i></div>
+    <div id="hWeap"><div>METRALHADORA <b>∞</b></div><div>MÍSSIL <b id="hMis">PRONTO</b></div><div style="margin-top:4px">BLINDAGEM</div><div style="height:6px;background:rgba(255,255,255,.2)"><div id="hArm" style="height:100%;width:100%;background:#5dff8a"></div></div><div style="font-size:10px;opacity:.7;margin-top:3px">Q / CÂMERA troca a visão</div></div>
+  </div>
   <div id="hitmark"></div>
   <div id="hpBox"><div id="hpText">100</div><div id="hpBar"><div id="hpFill"></div></div></div>
   <div id="topbar">
