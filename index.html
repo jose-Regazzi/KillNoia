@@ -6,175 +6,337 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#120a24">
+<meta name="theme-color" content="#0c0f0d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <title>NEON STRIKE</title>
 <style>
+  :root { --acc: #ff7a1a; --acc2: #ffd23f; --olive: #4b5a2a; --bg: #0c0f0d; --panel: rgba(12, 16, 13, .82); --line: rgba(255, 255, 255, .12); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #120a24; font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #fff; overscroll-behavior: none; touch-action: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #fff; overscroll-behavior: none; touch-action: none; }
   canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
   .hidden { display: none !important; }
   button { font-family: inherit; cursor: pointer; }
+  .stencil { font-family: Impact, "Arial Black", "Segoe UI Black", sans-serif; letter-spacing: 2px; text-transform: uppercase; }
+  input[type=text] { width: 100%; padding: 10px 12px; border-radius: 4px; border: 1px solid var(--line); background: rgba(0, 0, 0, .45); color: #fff; font-size: 16px; user-select: text; -webkit-user-select: text; }
+  input[type=range] { width: 100%; accent-color: var(--acc); }
+  select { width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--line); background: rgba(0, 0, 0, .55); color: #fff; font-size: 13px; }
+  label.small { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; opacity: .65; display: block; margin-bottom: 3px; }
+
+  /* ---------- TELA INICIAL ---------- */
+  #home { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(ellipse at center, rgba(0,0,0,.15), rgba(0,0,0,.85)), repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 2px, transparent 2px 14px); }
+  #home .logo { font-size: clamp(46px, 11vw, 110px); line-height: .9; text-align: center; color: #fff; text-shadow: 0 4px 0 #000, 0 0 30px rgba(255,122,26,.55); }
+  #home .logo span { color: var(--acc); }
+  #home .op { font-size: clamp(12px, 2.2vw, 18px); letter-spacing: 6px; color: var(--acc2); }
+  #home .tap { margin-top: 18px; font-size: 15px; letter-spacing: 4px; animation: pulse 1.4s ease-in-out infinite; }
+  .hazard { height: 10px; width: min(520px, 80vw); background: repeating-linear-gradient(135deg, var(--acc2) 0 14px, #111 14px 28px); border-radius: 2px; }
+  @keyframes pulse { 0%, 100% { opacity: .35 } 50% { opacity: 1 } }
 
   /* ---------- MENU ---------- */
-  #menu { position: fixed; inset: 0; display: flex; justify-content: space-between; padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); pointer-events: none; }
+  #menu { position: fixed; inset: 0; display: flex; justify-content: space-between; align-items: stretch; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); pointer-events: none; background: linear-gradient(90deg, rgba(8,10,8,.92) 0%, rgba(8,10,8,.55) 34%, rgba(0,0,0,0) 55%, rgba(0,0,0,0) 70%, rgba(8,10,8,.6) 100%); }
   #menu > * { pointer-events: auto; }
-  .panel { background: rgba(18, 8, 40, .72); border: 1px solid rgba(255, 255, 255, .14); border-radius: 18px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 16px 18px; }
-  #menuLeft { width: min(330px, 42vw); display: flex; flex-direction: column; gap: 10px; align-self: center; max-height: 100%; overflow: auto; }
-  h1 { margin: 0; font-size: clamp(26px, 5vw, 44px); font-weight: 900; letter-spacing: 2px; line-height: 1; background: linear-gradient(90deg, #ff5fb4, #ffd23f, #1fb6ff); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 12px rgba(255, 95, 180, .5)); }
-  .sub { font-size: 12px; opacity: .75; margin-top: -4px; }
-  label.small { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: .7; }
-  input[type=text] { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(0, 0, 0, .35); color: #fff; font-size: 16px; user-select: text; -webkit-user-select: text; }
-  input[type=range] { width: 100%; accent-color: #ff5fb4; }
-  .btn { width: 100%; padding: 13px; border: 0; border-radius: 12px; font-size: 16px; font-weight: 800; letter-spacing: 1px; color: #fff; background: linear-gradient(90deg, #ff3d9a, #8a3dff); box-shadow: 0 4px 18px rgba(255, 61, 154, .4); }
-  .btn.alt { background: linear-gradient(90deg, #1fb6ff, #3ee07a); box-shadow: 0 4px 18px rgba(31, 182, 255, .35); }
-  .btn:disabled { opacity: .35; }
-  #status { font-size: 12px; min-height: 16px; color: #ffd23f; }
-  #menuRight { align-self: flex-end; width: min(300px, 40vw); text-align: center; }
-  #charName { font-size: clamp(26px, 5vw, 40px); font-weight: 900; letter-spacing: 3px; }
-  #charTag { font-size: 13px; opacity: .8; margin-bottom: 10px; }
-  .row { display: flex; gap: 10px; align-items: center; justify-content: center; }
-  .arrow { width: 52px; height: 52px; border-radius: 50%; border: 0; font-size: 22px; color: #fff; background: rgba(255, 255, 255, .15); }
-  #dots { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
-  #dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .3); }
-  #dots i.on { background: #ff5fb4; box-shadow: 0 0 8px #ff5fb4; }
-  .help { font-size: 11px; opacity: .6; line-height: 1.4; }
+  #menuLeft { width: min(340px, 44vw); display: flex; flex-direction: column; gap: 9px; justify-content: center; overflow: auto; }
+  .brand { font-size: clamp(28px, 5.4vw, 46px); line-height: .95; text-shadow: 0 3px 0 #000; }
+  .brand span { color: var(--acc); }
+  .sub { font-size: 11px; letter-spacing: 3px; color: var(--acc2); margin-top: -2px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--acc); padding: 10px 12px; border-radius: 4px; }
+  .mbtn { position: relative; width: 100%; padding: 14px 16px; border: 0; color: #111; background: var(--acc); font-size: 18px; text-align: left; clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%); box-shadow: 0 6px 18px rgba(255,122,26,.35); }
+  .mbtn small { display: block; font-family: "Segoe UI", sans-serif; font-size: 10px; letter-spacing: 1px; opacity: .75; text-transform: none; }
+  .mbtn.alt { background: #e9e6da; }
+  .mbtn:disabled { opacity: .35; }
+  .row { display: flex; gap: 8px; }
+  .sbtn { flex: 1; padding: 9px 6px; border: 1px solid var(--line); background: rgba(0,0,0,.5); color: #fff; font-size: 12px; border-radius: 4px; letter-spacing: 1px; }
+  #status { font-size: 12px; min-height: 15px; color: var(--acc2); }
+  #menuRight { align-self: flex-end; width: min(290px, 38vw); display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  #charBanner { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--acc); padding: 10px 14px; border-radius: 4px; text-align: center; }
+  #charName { font-size: clamp(26px, 5vw, 40px); line-height: 1; }
+  #charTag { font-size: 12px; opacity: .8; margin-top: 4px; }
+  .arrows { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+  .arrow { width: 50px; height: 44px; border: 1px solid var(--line); font-size: 20px; color: #fff; background: rgba(255,255,255,.08); clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%); }
+  #dots { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
+  #dots i { width: 14px; height: 4px; background: rgba(255,255,255,.25); }
+  #dots i.on { background: var(--acc); }
+  .help { font-size: 10px; opacity: .55; line-height: 1.4; }
+
+  /* ---------- PAINÉIS (config, pausa, chat) ---------- */
+  .modal { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+  .modal .box { width: min(440px, 92vw); max-height: 92vh; overflow: auto; background: #121612; border: 1px solid var(--line); border-top: 3px solid var(--acc); border-radius: 4px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .modal h2 { margin: 0; font-size: 22px; }
+  .xprev { height: 64px; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(45deg, #2c3a2c 0 10px, #263226 10px 20px); border-radius: 4px; position: relative; }
+  .pbtn { width: 100%; padding: 13px; border: 0; background: #e9e6da; color: #111; font-size: 17px; clip-path: polygon(0 0, 100% 0, 97% 100%, 3% 100%); }
+  .pbtn.acc { background: var(--acc); }
+  .pbtn.red { background: #d8343a; color: #fff; }
+
+  /* ---------- SERVIDOR / SALA DE ESPERA / EQUIPAMENTO ---------- */
+  .screen { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; gap: 8px; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: linear-gradient(180deg, rgba(8,10,8,.94), rgba(8,10,8,.86)), repeating-linear-gradient(135deg, rgba(255,255,255,.03) 0 2px, transparent 2px 14px); overflow: auto; }
+  .screen .head { display: flex; align-items: center; gap: 10px; }
+  .screen .head h2 { margin: 0; font-size: clamp(20px, 4vw, 30px); flex: 1; }
+  .screen .head h2 span { color: var(--acc); }
+  .backbtn { padding: 8px 14px; border: 1px solid var(--line); background: rgba(0,0,0,.5); color: #fff; font-size: 13px; border-radius: 4px; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { padding: 7px 12px; border: 1px solid var(--line); background: rgba(0,0,0,.45); color: #fff; font-size: 12px; letter-spacing: 1px; border-radius: 3px; }
+  .tabs button.on { background: var(--acc); color: #111; border-color: var(--acc); }
+  #roomList { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+  .room { position: relative; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--rc, var(--acc)); background: var(--panel); color: #fff; border-radius: 4px; min-height: 104px; display: flex; flex-direction: column; gap: 4px; }
+  .room b { font-size: 16px; letter-spacing: 1.5px; margin-top: 14px; }
+  .room .mode { position: absolute; top: 8px; right: 8px; font-size: 9px; padding: 2px 6px; border-radius: 2px; background: #d8343a; color: #fff; letter-spacing: 1px; }
+  .room .mode.vida { background: #2fae5a; }
+  .room .cnt { font-size: 12px; color: var(--acc2); }
+  .room .who { font-size: 11px; opacity: .8; line-height: 1.35; overflow: hidden; max-height: 46px; }
+  .room .live { font-size: 10px; opacity: .6; margin-top: auto; }
+  #waitWrap { display: flex; gap: 12px; flex: 1; min-height: 0; }
+  #waitLeft { width: min(280px, 38vw); display: flex; flex-direction: column; gap: 8px; }
+  #waitRight { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: auto; }
+  #waitWrap { overflow: hidden; }
+  #waitPlayers { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; flex: 1; overflow: auto; font-size: 13px; }
+  #waitPlayers div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+  #waitPlayers i { font-style: normal; opacity: .55; font-size: 11px; }
+  .lo { display: flex; flex-direction: column; gap: 6px; }
+  .lo .sec label { font-size: 10px; letter-spacing: 2px; opacity: .7; display: block; margin-bottom: 3px; }
+  .lo .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .lo .chip2 { padding: 6px 9px; border: 1px solid var(--line); background: rgba(0,0,0,.45); color: #fff; font-size: 12px; letter-spacing: 1px; border-radius: 3px; min-width: 84px; text-align: left; }
+  .lo .chip2 small { display: block; font-size: 9px; opacity: .6; letter-spacing: 0; font-family: "Segoe UI", sans-serif; text-transform: none; }
+  .lo .chip2.on { background: var(--acc); color: #111; border-color: var(--acc); }
+  #flashWhite { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 9; }
 
   /* ---------- HUD ---------- */
   #hud { position: fixed; inset: 0; pointer-events: none; }
-  #cross { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; transform: translate(-50%, -50%); }
-  #cross::before, #cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 3px #000; }
-  #cross::before { left: 12px; top: 0; width: 2px; height: 26px; clip-path: polygon(0 0, 100% 0, 100% 38%, 0 38%, 0 62%, 100% 62%, 100% 100%, 0 100%); }
-  #cross::after { top: 12px; left: 0; height: 2px; width: 26px; clip-path: polygon(0 0, 38% 0, 38% 100%, 0 100%, 0 0, 62% 0, 100% 0, 100% 100%, 62% 100%); }
+  /* mira (estilos: ponto, cruz, circulo) */
+  #cross { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); }
+  #cross i { position: absolute; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.9); border-radius: 1px; transition: all .06s; }
+  #cross .c { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; }
+  #cross .t, #cross .b { left: 50%; width: 2px; height: 8px; margin-left: -1px; }
+  #cross .l, #cross .r { top: 50%; height: 2px; width: 8px; margin-top: -1px; }
+  #cross .t { top: calc(50% - 12px - var(--gap, 0px)); } #cross .b { top: calc(50% + 4px + var(--gap, 0px)); }
+  #cross .l { left: calc(50% - 12px - var(--gap, 0px)); } #cross .r { left: calc(50% + 4px + var(--gap, 0px)); }
+  #cross .o { left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: transparent; border: 2px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,.9), inset 0 0 2px rgba(0,0,0,.6); }
+  #cross.ponto .t, #cross.ponto .b, #cross.ponto .l, #cross.ponto .r, #cross.ponto .o { display: none; }
+  #cross.cruz .o { display: none; } #cross.cruz .c { width: 2px; height: 2px; margin: -1px 0 0 -1px; }
+  #cross.circulo .t, #cross.circulo .b, #cross.circulo .l, #cross.circulo .r { display: none; }
+  #cross.enemy i { background: #ff3b3b; } #cross.enemy .o { background: transparent; border-color: #ff3b3b; }
+  #adsDot { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid rgba(255,50,50,.9); box-shadow: 0 0 6px rgba(255,40,40,.8); opacity: 0; }
+  #adsDot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #ff3030; box-shadow: 0 0 6px #ff3030; }
   #hitmark { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%) rotate(45deg); opacity: 0; transition: opacity .15s; }
   #hitmark::before, #hitmark::after { content: ""; position: absolute; background: #fff; }
   #hitmark::before { left: 16px; top: 0; width: 2px; height: 34px; clip-path: polygon(0 0, 100% 0, 100% 30%, 0 30%, 0 70%, 100% 70%, 100% 100%, 0 100%); }
   #hitmark::after { top: 16px; left: 0; height: 2px; width: 34px; clip-path: polygon(0 0, 30% 0, 30% 100%, 0 100%, 0 0, 70% 0, 100% 0, 100% 100%, 70% 100%); }
   #hitmark.head::before, #hitmark.head::after { background: #ff3b3b; }
   #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(255, 0, 40, .75) 100%); opacity: 0; }
-  #topbar { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; }
-  .chip { background: rgba(0, 0, 0, .45); border-radius: 10px; padding: 5px 9px; font-weight: 800; font-size: 12px; white-space: nowrap; }
-  #hpBox { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); width: min(200px, 22vw); }
-  #hpBar { height: 12px; border-radius: 6px; background: rgba(0, 0, 0, .5); overflow: hidden; border: 1px solid rgba(255, 255, 255, .25); }
+  #topbar { position: absolute; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 5px; align-items: center; }
+  .chip { background: rgba(0, 0, 0, .55); border-radius: 3px; padding: 5px 9px; font-weight: 800; font-size: 12px; white-space: nowrap; border-bottom: 2px solid var(--acc); }
+  .topbtn { pointer-events: auto; border: 0; border-radius: 3px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 15px; padding: 4px 8px; font-weight: 800; touch-action: none; }
+  .topbtn.on { background: rgba(62,224,122,.6); } #bMic.talk { box-shadow: 0 0 0 3px #3ee07a; }
+  #hpBox { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); width: min(200px, 22vw); }
+  #hpBar { height: 10px; background: rgba(0, 0, 0, .55); overflow: hidden; clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%); }
   #hpFill { height: 100%; width: 100%; background: linear-gradient(90deg, #3ee07a, #b6ff5f); transition: width .15s; }
   #hpText { font-weight: 900; font-size: 20px; text-shadow: 0 2px 4px #000; }
-  #ammoBox { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); text-align: right; text-shadow: 0 2px 4px #000; }
+  #ammoBox { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); text-align: right; text-shadow: 0 2px 4px #000; pointer-events: auto; cursor: pointer; }
   #ammo { font-size: 26px; font-weight: 900; }
-  #wname { font-size: 12px; opacity: .8; letter-spacing: 2px; }
-  #feed { position: absolute; right: max(16px, env(safe-area-inset-right)); top: 70px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-size: 13px; }
-  #feed div { background: rgba(0, 0, 0, .45); padding: 3px 8px; border-radius: 6px; }
-  #feed .me { border: 1px solid #ffd23f; }
-  #announce { position: absolute; left: 50%; top: 28%; transform: translateX(-50%); font-size: clamp(22px, 5vw, 42px); font-weight: 900; letter-spacing: 3px; color: #ffd23f; text-shadow: 0 0 16px #ff5fb4, 0 3px 6px #000; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+  #wname { font-size: 11px; opacity: .85; letter-spacing: 2px; }
+  #feed { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 66px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-size: 12px; }
+  #feed div { background: rgba(0, 0, 0, .5); padding: 3px 8px; border-radius: 3px; }
+  #feed .me { border-left: 3px solid var(--acc2); }
+  #chatLog { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 56px; width: min(280px, 34vw); display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+  #chatLog div { background: rgba(0,0,0,.45); padding: 3px 8px; border-radius: 3px; animation: fadeout 9s forwards; }
+  @keyframes fadeout { 0%, 80% { opacity: 1 } 100% { opacity: 0 } }
+  /* avisos de combo */
+  #combo { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+  #combo .badge { position: relative; padding: 6px 26px 8px; font-size: clamp(24px, 5.5vw, 46px); color: #111; background: var(--tier, #fff); clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%); text-shadow: none; box-shadow: 0 0 30px var(--tier, #fff); }
+  #combo .tag { font-size: 12px; letter-spacing: 3px; color: var(--tier, #fff); text-shadow: 0 2px 4px #000; font-weight: 900; }
+  #combo .pips { display: flex; gap: 4px; margin-top: 2px; } #combo .pips i { width: 16px; height: 5px; background: var(--tier, #fff); transform: skewX(-20deg); box-shadow: 0 0 6px var(--tier); }
+  #combo.show { animation: comboIn 1.8s cubic-bezier(.2,.9,.2,1) forwards; }
+  @keyframes comboIn { 0% { opacity: 0; transform: translateX(-50%) scale(2.4) rotate(-4deg); } 12% { opacity: 1; transform: translateX(-50%) scale(.92) rotate(1deg); } 20% { transform: translateX(-50%) scale(1.05); } 28%, 80% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(1) translateY(-20px); } }
+  #combo .shine { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.75) 50%, transparent 70%); background-size: 250% 100%; animation: shine 1s ease-out .15s; }
+  @keyframes shine { from { background-position: 150% 0 } to { background-position: -100% 0 } }
   #reloadMsg { position: absolute; left: 50%; top: 60%; transform: translateX(-50%); font-weight: 800; letter-spacing: 2px; opacity: .9; text-shadow: 0 2px 4px #000; }
-  #deathScreen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(60, 0, 20, .35); text-shadow: 0 2px 8px #000; }
-  #deathScreen b { font-size: clamp(26px, 6vw, 48px); letter-spacing: 4px; color: #ff5f7a; }
-  #board { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: min(440px, 90vw); pointer-events: auto; }
-  #board table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  #board th { text-align: left; opacity: .6; font-size: 11px; letter-spacing: 1px; padding: 4px 6px; }
-  #board td { padding: 6px; border-top: 1px solid rgba(255, 255, 255, .1); }
-  #board tr.me td { color: #ffd23f; font-weight: 800; }
+  #toast { position: absolute; left: 50%; bottom: 24%; transform: translateX(-50%); background: rgba(0,0,0,.7); padding: 8px 14px; border-radius: 4px; font-size: 13px; max-width: 80vw; text-align: center; opacity: 0; transition: opacity .3s; }
+  #scope { position: absolute; inset: 0; }
+  #scope .ring { position: absolute; left: 50%; top: 50%; width: 92vmin; height: 92vmin; transform: translate(-50%,-50%); border-radius: 50%; box-shadow: 0 0 0 200vmax #000, inset 0 0 40px 10px rgba(0,0,0,.8); border: 3px solid #111; }
+  #scope .h { position: absolute; left: 4%; right: 4%; top: 50%; height: 2px; background: rgba(0,0,0,.85); }
+  #scope .v { position: absolute; top: 4%; bottom: 4%; left: 50%; width: 2px; background: rgba(0,0,0,.85); }
+  #deathScreen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(60, 0, 10, .35); text-shadow: 0 2px 8px #000; }
+  #deathScreen b { font-size: clamp(28px, 6vw, 52px); color: #ff5f6a; }
+  #endScreen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(6,8,6,.78); text-shadow: 0 2px 6px #000; }
+  #endScreen > b { font-size: clamp(28px, 6vw, 50px); color: var(--acc2); }
+  #endTop { display: flex; gap: 14px; align-items: flex-end; }
+  .pod { background: rgba(255,255,255,.07); border-top: 3px solid var(--acc); padding: 10px 16px; display: flex; flex-direction: column; align-items: center; min-width: 110px; }
+  .pod span { font-size: 30px; } .pod i { font-size: 12px; opacity: .8; } .pod.p0 { padding-top: 22px; }
+  #board { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: min(460px, 90vw); pointer-events: auto; background: var(--panel); border-top: 3px solid var(--acc); padding: 10px 14px; }
+  #board table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  #board th { text-align: left; opacity: .6; font-size: 10px; letter-spacing: 1px; padding: 4px 6px; }
+  #board td { padding: 5px 6px; border-top: 1px solid rgba(255, 255, 255, .08); }
+  #board tr.me td { color: var(--acc2); font-weight: 800; }
+  #chatPanel { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); width: min(420px, 90vw); pointer-events: auto; background: var(--panel); border-top: 3px solid var(--acc); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  #chatPanel .quick { display: flex; flex-wrap: wrap; gap: 5px; }
+  #chatPanel .quick button { border: 1px solid var(--line); background: rgba(255,255,255,.08); color: #fff; padding: 6px 9px; border-radius: 3px; font-size: 12px; }
 
   /* ---------- CONTROLES DE TOQUE ---------- */
   #touch { position: fixed; inset: 0; }
   #moveZone { position: absolute; left: 0; top: 0; width: 45%; height: 100%; touch-action: none; }
   #lookZone { position: absolute; right: 0; top: 0; width: 55%; height: 100%; touch-action: none; }
   #stickBase { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); pointer-events: none; }
-  #stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255, 255, 255, .55); box-shadow: 0 0 14px rgba(255, 95, 180, .7); }
-  .tbtn { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .45); background: rgba(20, 10, 40, .45); color: #fff; font-weight: 900; display: flex; align-items: center; justify-content: center; touch-action: none; font-size: 13px; letter-spacing: 1px; }
-  .tbtn.on { background: rgba(255, 95, 180, .55); }
-  #bFire { width: 96px; height: 96px; right: calc(max(24px, env(safe-area-inset-right)) + 10px); bottom: max(34px, env(safe-area-inset-bottom)); background: rgba(255, 50, 90, .45); font-size: 15px; }
-  #bFire2 { width: 64px; height: 64px; left: calc(max(20px, env(safe-area-inset-left)) + 8px); top: 38%; background: rgba(255, 50, 90, .4); }
-  #bJump { width: 66px; height: 66px; right: calc(max(24px, env(safe-area-inset-right)) + 124px); bottom: max(30px, env(safe-area-inset-bottom)); }
-  #bReload { width: 50px; height: 50px; right: calc(max(24px, env(safe-area-inset-right)) + 206px); bottom: calc(max(30px, env(safe-area-inset-bottom)) + 8px); }
-  #bSwap { width: 50px; height: 50px; right: calc(max(24px, env(safe-area-inset-right)) + 210px); bottom: calc(max(30px, env(safe-area-inset-bottom)) + 76px); font-size: 10px; }
-  #bCrouch { width: 60px; height: 60px; right: calc(max(24px, env(safe-area-inset-right)) + 128px); bottom: calc(max(30px, env(safe-area-inset-bottom)) + 84px); font-size: 9px; }
-  #bAim { width: 60px; height: 60px; right: calc(max(24px, env(safe-area-inset-right)) + 30px); bottom: calc(max(34px, env(safe-area-inset-bottom)) + 108px); font-size: 11px; }
-  .topbtn { pointer-events: auto; border: 0; border-radius: 10px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 15px; padding: 4px 8px; font-weight: 800; touch-action: none; }
+  #stickBase.run { border-color: var(--acc2); box-shadow: 0 0 14px var(--acc2); }
+  #stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255, 255, 255, .55); box-shadow: 0 0 14px rgba(255, 122, 26, .7); }
+  .tbtn { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .5); background: rgba(10, 14, 10, .45); color: #fff; font-weight: 900; display: flex; align-items: center; justify-content: center; touch-action: none; font-size: 11px; letter-spacing: 1px; transform: translate(-50%, -50%); }
+  .tbtn.on { background: rgba(255, 122, 26, .6); } .tbtn.press { background: rgba(255, 122, 26, .6); }
+  .tbtn.fire { background: rgba(216, 52, 58, .5); font-size: 14px; }
+  #touch.editing .tbtn { outline: 2px dashed var(--acc2); outline-offset: 3px; }
+  #touch.editing .tbtn.sel { background: rgba(255,210,63,.55); }
+  #touch.editing #moveZone, #touch.editing #lookZone { pointer-events: none; background: rgba(0,0,0,.25); }
+  #editBar { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 40; background: var(--panel); border-top: 3px solid var(--acc2); padding: 8px 12px; display: flex; gap: 10px; align-items: center; font-size: 12px; width: min(560px, 94vw); }
+  #editBar input { flex: 1; } #editBar button { padding: 7px 10px; border: 0; border-radius: 3px; font-weight: 800; }
 
-  .two { display: flex; gap: 8px; } .two > div { flex: 1; min-width: 0; }
-  select { width: 100%; padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.45); color: #fff; font-size: 13px; }
-  #ammoBox { pointer-events: auto; cursor: pointer; }
-  #bMic.on { background: rgba(62,224,122,.55); } #bMic.talk { box-shadow: 0 0 0 3px #3ee07a; }
-  #toast { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: rgba(0,0,0,.65); padding: 8px 14px; border-radius: 10px; font-size: 13px; max-width: 80vw; text-align: center; opacity: 0; transition: opacity .3s; }
-  #scope { position: absolute; inset: 0; }
-  #scope .ring { position: absolute; left: 50%; top: 50%; width: 92vmin; height: 92vmin; transform: translate(-50%,-50%); border-radius: 50%; box-shadow: 0 0 0 200vmax #000, inset 0 0 40px 10px rgba(0,0,0,.8); border: 3px solid #111; }
-  #scope .h { position: absolute; left: 4%; right: 4%; top: 50%; height: 2px; background: rgba(0,0,0,.85); }
-  #scope .v { position: absolute; top: 4%; bottom: 4%; left: 50%; width: 2px; background: rgba(0,0,0,.85); }
-  #endScreen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(10,4,24,.7); text-shadow: 0 2px 6px #000; }
-  #endScreen > b { font-size: clamp(26px, 6vw, 46px); letter-spacing: 4px; color: #ffd23f; }
-  #endTop { display: flex; gap: 14px; align-items: flex-end; }
-  .pod { background: rgba(255,255,255,.08); border-radius: 14px; padding: 10px 16px; display: flex; flex-direction: column; align-items: center; min-width: 110px; }
-  .pod span { font-size: 30px; } .pod i { font-size: 12px; opacity: .8; } .pod.p0 { padding-top: 22px; }
-  #stickBase.run { border-color: #ffd23f; box-shadow: 0 0 14px #ffd23f; }
-  .tbtn.press { transform: scale(.92); background: rgba(255,95,180,.55); }
-  #rotate { position: fixed; inset: 0; background: #120a24; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; text-align: center; padding: 30px; z-index: 50; }
+  #rotate { position: fixed; inset: 0; background: var(--bg); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; text-align: center; padding: 30px; z-index: 50; }
   #rotate .ph { width: 70px; height: 110px; border: 4px solid #fff; border-radius: 14px; animation: rot 1.6s ease-in-out infinite; }
   @keyframes rot { 0%, 30% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
-  @media (orientation: portrait) and (pointer: coarse) { body.playing #rotate { display: flex; } }
-  @media (max-height: 430px) { .panel { padding: 10px 12px; } #menuLeft { gap: 7px; } .btn { padding: 10px; font-size: 14px; } .help { display: none; } }
+  @media (orientation: portrait) and (pointer: coarse) { body.playing #rotate, body.home #rotate { display: flex; } }
+  @media (max-height: 430px) { #menuLeft { gap: 6px; } .mbtn { padding: 10px 14px; font-size: 15px; } .help { display: none; } .card { padding: 7px 10px; } }
 </style>
 </head>
-<body>
-<div id="menu">
-  <div id="menuLeft" class="panel">
-    <h1>NEON STRIKE</h1>
-    <div class="sub">Tiro em primeira pessoa • multiplayer</div>
-    <div><label class="small">Seu nome</label><input id="nameIn" type="text" maxlength="14" placeholder="Jogador"></div>
-    <div><label class="small">Sensibilidade da mira: <span id="sensV"></span></label><input id="sensIn" type="range" min="0.3" max="2.5" step="0.1" value="1"></div>
-    <div class="two">
-      <div><label class="small">Mapa do treino</label><select id="mapIn"></select></div>
-      <div><label class="small">Voz no chat</label><select id="voiceIn"><option value="char">Voz do personagem</option><option value="real">Minha voz real</option></select></div>
+<body class="home">
+<div id="home">
+  <div class="op stencil">OPERAÇÃO PELÚCIA</div>
+  <div class="logo stencil">NEON<br><span>STRIKE</span></div>
+  <div class="hazard"></div>
+  <div class="tap stencil">TOQUE PARA ENTRAR</div>
+</div>
+
+<div id="menu" class="hidden">
+  <div id="menuLeft">
+    <div class="brand stencil">NEON <span>STRIKE</span></div>
+    <div class="sub stencil">Operação Pelúcia • multiplayer</div>
+    <div class="card"><label class="small">Seu codinome</label><input id="nameIn" type="text" maxlength="14" placeholder="Jogador"></div>
+    <button class="mbtn stencil" id="bOnline">JOGAR ONLINE<small>Partida com amigos e outros jogadores</small></button>
+    <button class="mbtn alt stencil" id="bBots">TREINO COM BOTS<small>Mapa: <span id="mapLabel"></span> • <span id="modeLabel"></span></small></button>
+    <div class="row">
+      <button class="sbtn" id="bLoadout">🎒 EQUIPAMENTO</button>
+      <button class="sbtn" id="bModeNext">⚔ MODO</button>
     </div>
-    <button class="btn" id="bOnline">JOGAR ONLINE</button>
-    <button class="btn alt" id="bBots">TREINO COM BOTS</button>
+    <div class="row">
+      <button class="sbtn" id="bMapNext">🗺 MAPA</button>
+      <button class="sbtn" id="bSettings">⚙ CONFIGURAÇÕES</button>
+      <button class="sbtn" id="bHomeMenu">⌂ INÍCIO</button>
+      <button class="sbtn" id="bExitMenu">⏻ SAIR</button>
+    </div>
     <div id="status"></div>
-    <div class="help">Celular: joystick à esquerda (empurre tudo para frente para correr), arraste à direita para mirar.<br>PC: WASD, Shift corre, mouse mira, clique atira, botão direito dá zoom, Espaço pula, C agacha (correndo = desliza), R recarrega, 1-4 ou Q troca arma, V microfone, G dança, Tab placar.</div>
+    <div class="help">Celular: joystick à esquerda (empurre tudo para frente para correr), arraste à direita para mirar. Os botões podem ser movidos em Configurações.<br>PC: WASD, Shift corre, mouse mira, clique atira, botão direito zoom, Espaço pula, C agacha, R recarrega, 1-3 armas, F granada, V microfone, Enter chat, G dança, Esc pausa.</div>
   </div>
-  <div id="menuRight" class="panel">
-    <div id="charName">NOVA</div>
-    <div id="charTag">Estrela do palco</div>
-    <div class="row"><button class="arrow" id="prevC">◀</button><button class="arrow" id="nextC">▶</button></div>
-    <div id="dots"></div>
+  <div id="menuRight">
+    <div id="charBanner">
+      <div id="charName" class="stencil">MOCHI</div>
+      <div id="charTag">Panda dorminhoco</div>
+      <div class="arrows"><button class="arrow" id="prevC">◀</button><button class="arrow" id="nextC">▶</button></div>
+      <div id="dots"></div>
+    </div>
   </div>
 </div>
 
+<div id="lobby" class="screen hidden">
+  <div class="head"><button class="backbtn" id="bLobbyBack">◀ VOLTAR</button><h2 class="stencil">SERVIDOR <span>• SALAS</span></h2>
+    <div class="tabs"><button id="tabAll" class="on">TODAS</button><button id="tabUm">1 TIRO</button><button id="tabVida">BARRA DE VIDA</button></div></div>
+  <div id="lobbyStatus" style="font-size:12px;color:var(--acc2)">Conectando ao servidor...</div>
+  <div id="roomList"></div>
+</div>
+
+<div id="wait" class="screen hidden">
+  <div class="head"><button class="backbtn" id="bWaitBack">◀ SALAS</button><h2 class="stencil" id="waitTitle">SALA</h2></div>
+  <div id="waitWrap">
+    <div id="waitLeft">
+      <div style="font-size:11px;letter-spacing:2px;opacity:.7">NA SALA AGORA</div>
+      <div id="waitPlayers"></div>
+      <button class="mbtn stencil" id="bJoinRoom">ENTRAR NA PARTIDA<small id="waitInfo"></small></button>
+    </div>
+    <div id="waitRight">
+      <div style="font-size:11px;letter-spacing:2px;opacity:.7">SEU EQUIPAMENTO (cada um escolhe o seu)</div>
+      <div class="lo" id="loWait"></div>
+    </div>
+  </div>
+</div>
+
+<div id="loadout" class="modal hidden"><div class="box" style="width:min(560px,94vw)">
+  <h2 class="stencil">Equipamento</h2>
+  <div class="lo" id="loMenu"></div>
+  <button class="pbtn acc stencil" id="bCloseLo">PRONTO</button>
+</div></div>
+
+<div id="flashWhite"></div>
+
 <div id="hud" class="hidden">
   <div id="vignette"></div>
-  <div id="cross"></div>
+  <div id="cross"><i class="c"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="o"></i></div>
+  <div id="adsDot"></div>
   <div id="hitmark"></div>
   <div id="hpBox"><div id="hpText">100</div><div id="hpBar"><div id="hpFill"></div></div></div>
   <div id="topbar">
-    <button class="topbtn" id="bMenu">☰</button>
+    <button class="topbtn" id="bMenu">⏸</button>
     <div class="chip"><span id="mapName"></span> • <span id="timer">5:00</span></div>
     <div class="chip" id="kd">0 / 0</div>
     <button class="topbtn" id="bBoard">🏆</button>
-    <button class="topbtn" id="bDance">💃</button>
+    <button class="topbtn" id="bChat">💬</button>
     <button class="topbtn" id="bMic">🔇</button>
+    <button class="topbtn" id="bDance">💃</button>
   </div>
-  <div id="ammoBox"><div id="ammo">30 / 30</div><div id="wname">RIFLE</div></div>
+  <div id="ammoBox"><div id="ammo">30 / 30</div><div id="wname">AK-47</div></div>
   <div id="feed"></div>
-  <div id="announce"></div>
+  <div id="chatLog"></div>
+  <div id="combo"></div>
   <div id="reloadMsg" class="hidden">RECARREGANDO...</div>
   <div id="toast"></div>
   <div id="scope" class="hidden"><div class="ring"></div><div class="h"></div><div class="v"></div></div>
-  <div id="endScreen" class="hidden"><b>FIM DA PARTIDA</b><div id="endTop"></div><div id="endNext"></div></div>
-  <div id="deathScreen" class="hidden"><b>ELIMINADO</b><div id="deathBy"></div><div id="deathT"></div></div>
-  <div id="board" class="panel hidden"><table><thead><tr><th>#</th><th>JOGADOR</th><th>PERSONAGEM</th><th>ABATES</th><th>MORTES</th></tr></thead><tbody id="boardBody"></tbody></table></div>
+  <div id="deathScreen" class="hidden"><b class="stencil">ELIMINADO</b><div id="deathBy"></div><div id="deathT"></div></div>
+  <div id="endScreen" class="hidden"><b class="stencil">FIM DA PARTIDA</b><div id="endTop"></div><div id="endNext"></div></div>
+  <div id="board" class="hidden"><table><thead><tr><th>#</th><th>JOGADOR</th><th>MASCOTE</th><th>ABATES</th><th>MORTES</th></tr></thead><tbody id="boardBody"></tbody></table></div>
+  <div id="chatPanel" class="hidden">
+    <div class="quick"><button>Bora!</button><button>Cuidado!</button><button>Me ajuda!</button><button>Boa!</button><button>Haha 😂</button><button>GG</button><button>Tô indo!</button><button>Inimigo aqui!</button></div>
+    <div class="row"><input id="chatIn" type="text" maxlength="80" placeholder="Escreva uma mensagem..."><button class="sbtn" id="chatSend" style="flex:0 0 70px">ENVIAR</button></div>
+  </div>
 </div>
 
 <div id="touch" class="hidden">
   <div id="moveZone"></div>
   <div id="lookZone"></div>
   <div id="stickBase" class="hidden"><div id="stickKnob"></div></div>
-  <div class="tbtn" id="bFire">TIRO</div>
-  <div class="tbtn" id="bFire2">TIRO</div>
+  <div class="tbtn fire" id="bFire">TIRO</div>
+  <div class="tbtn fire" id="bFire2">TIRO</div>
   <div class="tbtn" id="bJump">PULO</div>
-  <div class="tbtn" id="bReload">R</div>
-  <div class="tbtn" id="bSwap">ARMA</div>
   <div class="tbtn" id="bCrouch">AGACHAR</div>
   <div class="tbtn" id="bAim">MIRA</div>
+  <div class="tbtn" id="bReload">R</div>
+  <div class="tbtn" id="bSwap">ARMA</div>
+  <div class="tbtn" id="bGren">💣 <span id="grenN">1</span></div>
 </div>
+
+<div id="editBar" class="hidden">
+  <span>Arraste os botões. Toque num botão e ajuste o tamanho:</span>
+  <input id="editSize" type="range" min="40" max="140" step="2">
+  <button id="bEditReset" style="background:#e9e6da">PADRÃO</button>
+  <button id="bEditSave" style="background:var(--acc)">SALVAR</button>
+</div>
+
+<div id="settings" class="modal hidden"><div class="box">
+  <h2 class="stencil">Configurações</h2>
+  <div><label class="small">Estilo da mira</label><select id="xhairIn"><option value="ponto">Ponto branco</option><option value="cruz">Cruz</option><option value="circulo">Círculo com ponto</option></select></div>
+  <div><label class="small">Tamanho da mira: <span id="xsizeV"></span></label><input id="xsizeIn" type="range" min="0.5" max="2.5" step="0.1"></div>
+  <div class="xprev"><div id="xprev" style="position:relative;width:60px;height:60px"></div></div>
+  <div><label class="small">Sensibilidade da mira: <span id="sensV"></span></label><input id="sensIn" type="range" min="0.3" max="2.5" step="0.1"></div>
+  <div class="row">
+    <div style="flex:1"><label class="small">Voz no chat</label><select id="voiceIn"><option value="char">Voz do mascote</option><option value="real">Minha voz real</option></select></div>
+    <div style="flex:1"><label class="small">Mapa do treino</label><select id="mapIn"></select></div>
+  </div>
+  <button class="pbtn stencil" id="bEditBtns">AJUSTAR BOTÕES DA TELA</button>
+  <button class="pbtn acc stencil" id="bCloseSet">PRONTO</button>
+</div></div>
+
+<div id="pause" class="modal hidden"><div class="box">
+  <h2 class="stencil">Pausa</h2>
+  <button class="pbtn acc stencil" id="bResume">▶ VOLTAR AO JOGO</button>
+  <button class="pbtn stencil" id="bPauseSet">⚙ CONFIGURAÇÕES</button>
+  <button class="pbtn stencil" id="bLeaveMap">🗺 SAIR DA PARTIDA (MENU)</button>
+  <button class="pbtn stencil" id="bGoHome">⌂ TELA INICIAL</button>
+  <button class="pbtn red stencil" id="bExitGame">⏻ SAIR DO JOGO</button>
+</div></div>
+
+<div id="bye" class="modal hidden"><div class="box" style="text-align:center"><h2 class="stencil">Até a próxima, soldado!</h2><div>Você pode fechar esta aba.</div><button class="pbtn acc stencil" id="bByeBack">VOLTAR</button></div></div>
 
 <div id="rotate"><div class="ph"></div><div>Gire o celular para a horizontal</div></div>
 
