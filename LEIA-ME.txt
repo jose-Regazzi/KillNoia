@@ -1,19 +1,30 @@
 NEON STRIKE - jogo de tiro em primeira pessoa, multiplayer, para celular
 =======================================================================
 
-O QUE TEM NO JOGO (versão 3)
-- 7 mapas: Palco Neon, Parque de Diversões, Dia das Bruxas, Floresta,
-  Praça do Convívio, Castelão e Casa da Zilinha (3 andares + terraço)
+O QUE TEM NO JOGO (versão 4)
+- 11 mapas: Palco Neon, Parque de Diversões, Dia das Bruxas, Floresta,
+  Praça do Convívio, Castelão, Casa da Zilinha, Av. Nossa Senhora da Penha (longa,
+  com veículos), Vila de Natal, Labirinto Verde e Bunker Subterrâneo (labirintos)
+- VEÍCULOS na avenida: carros, helicópteros (metralhadora + mísseis), bicicleta elétrica
+  e patinete. Chegue perto e toque ENTRAR (no PC: tecla E).
+    Carro/bike/patinete: joystick acelera e vira; passar por cima elimina.
+    Helicóptero: SOBE/DESCE nos botões (PC: Espaço/C), TIRO = metralhadora, 💣 = míssil.
 - TELA DO SERVIDOR: lista de salas mostrando quem está em cada uma.
   Cada mapa tem a sua sala de espera, em dois modos:
     1 TIRO .......... qualquer acerto elimina
     BARRA DE VIDA ... precisa de vários tiros (a vida não volta sozinha, só ao renascer)
 - EQUIPAMENTO (cada jogador escolhe o seu, no menu ou na sala de espera):
-    Principal: AK-47, M4, SMG-9, Escopeta ou Sniper
-    Secundária: Pistola ou Revólver
+    Longa distância: AK-47, M4 ou Sniper
+    Média/curta: SMG-9 ou Escopeta
+    Pistola: Pistola ou Revólver
     Faca: Faca tática, Karambit ou Machadinha
-    Granada (1 por vida): Explosiva, Fumaça ou Atordoante
-- 8 mascotes de pelúcia originais, animados, com boca que mexe quando falam
+    Granada (2 por vida): Explosiva, Fumaça ou Atordoante
+  Troca de arma: botão ARMA, teclas 1-5 ou rodinha do mouse.
+  Granada: escolha a granada (botão 💣 ou ARMA) e toque TIRO para arremessar.
+- 8 mascotes de pelúcia originais com corpo humanoide e 5 SKINS:
+  Clássico, Tático, Urbano, Ártico e Dourado (menu > 🎭 PERSONAGENS E SKINS)
+- Minimapa transparente com os jogadores como bolinhas
+- Gráfico: Configurações > Gráfico (Baixo/Médio/Alto). Use "Baixo" em celular mais fraco.
 - Chat de voz em tempo real (pelo próprio servidor do jogo) e chat de texto
 - Voz real ou "voz do mascote" (efeito diferente para cada um)
 - Mira: ponto branco, cruz ou círculo, com tamanho ajustável; MIRA liga e desliga com um toque

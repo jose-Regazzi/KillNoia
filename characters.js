@@ -1,4 +1,4 @@
-// characters.js — 8 mascotes de pelúcia ORIGINAIS, com formas arredondadas e animação procedural.
+// characters.js — 8 mascotes de pelúcia ORIGINAIS com corpo humanoide, skins e animação procedural.
 (function () {
   'use strict';
   var T = THREE;
@@ -35,7 +35,8 @@
     cap: function (r, l) { return new T.CapsuleGeometry(r, l, 6, 16); },
     cone: new T.ConeGeometry(1, 1, 18),
     cyl: new T.CylinderGeometry(1, 1, 1, 20),
-    torus: new T.TorusGeometry(1, 0.25, 10, 28)
+    torus: new T.TorusGeometry(1, 0.25, 10, 28),
+    box: new T.BoxGeometry(1, 1, 1)
   };
   var capCache = {};
   function capsule(r, l) { var k = r + '_' + l; return capCache[k] || (capCache[k] = G.cap(r, l)); }
@@ -45,13 +46,14 @@
     return new T.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: 2 });
   })();
 
-  function Character(def) {
+  function Character(def, skin) {
     this.def = def;
+    var SK = window.SHARED.SKINS; this.skinIdx = Math.abs(skin | 0) % SK.length; this.skin = SK[this.skinIdx];
     this.mats = [];
     this.root = new T.Group();
     this.body = new T.Group(); this.root.add(this.body);
     this.t = Math.random() * 10; this.phase = 0; this.kick = 0; this.flashT = 0; this.deadT = 0;
-    this.hipK = 0.58; // pelúcia: pernas curtas
+    this.hipK = 0.947; // corpo humanoide de pelúcia
     this.build();
   }
   var P = Character.prototype;
@@ -74,65 +76,130 @@
     var g = new T.Group(); g.position.set(x, y, z); if (order) g.rotation.order = order; parent.add(g); return g;
   }
 
+  // camuflado (tons de cinza; a cor vem do material)
+  var camoTex = (function () {
+    var c = document.createElement('canvas'); c.width = c.height = 128;
+    var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+    var shades = ['#c8c8c8', '#9a9a9a', '#6e6e6e'];
+    for (var i = 0; i < 46; i++) { g.fillStyle = shades[i % 3]; g.beginPath(); var x = Math.random() * 128, y = Math.random() * 128; for (var k = 0; k < 7; k++) { var a = k / 7 * 6.28, r = 6 + Math.random() * 10; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r * 1.4, y + Math.sin(a) * r); } g.fill(); }
+    for (i = 0; i < 1600; i++) { g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(Math.random() * 128, Math.random() * 128, 1, 2); }
+    var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2, 2); t.encoding = T.sRGBEncoding;
+    return t;
+  })();
+  // costura de pelúcia (linha tracejada)
+  var seamTex = (function () {
+    var c = document.createElement('canvas'); c.width = 64; c.height = 8;
+    var g = c.getContext('2d'); g.clearRect(0, 0, 64, 8); g.fillStyle = 'rgba(40,30,30,0.85)';
+    for (var i = 0; i < 64; i += 8) g.fillRect(i + 1, 3, 5, 2);
+    var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(6, 1);
+    return t;
+  })();
+
   P.build = function () {
-    var d = this.def, self = this, sp = d.species;
+    var d = this.def, self = this, sp = d.species, sk = this.skin;
     var fur = this.mat(d.fur, { map: furTex }), fur2 = this.mat(d.fur2, { map: furTex }), belly = this.mat(d.belly, { map: furTex });
-    var hood = this.mat(d.hood, { map: clothTex, roughness: 0.85 }), hood2 = this.mat(d.hood2, { map: clothTex, roughness: 0.85 });
+    var topC = sk.top === null ? d.hood : sk.top, top2C = sk.top2 === null ? d.hood2 : sk.top2;
+    var top = this.mat(topC, { map: sk.camo ? camoTex : clothTex, roughness: 0.85, metalness: sk.metal ? 0.35 : 0 }), top2 = this.mat(top2C, { map: clothTex, roughness: 0.85 });
+    var pants = this.mat(sk.pants, { map: sk.camo ? camoTex : clothTex, roughness: 0.9 });
+    var boot = this.mat(sk.boot, { roughness: 0.55 }), strap = this.mat(0x1a1a1c, { roughness: 0.6 });
     var black = this.mat(0x141218, { roughness: 0.25 }), white = this.mat(0xffffff, { roughness: 0.3 });
     var blush = this.mat(0xff8fa8, { transparent: true, opacity: 0.55 });
+    var seam = this.mat(0xffffff, { map: seamTex, transparent: true, roughness: 1 });
     var badge = this.mat(d.badge, { roughness: 0.4, emissive: d.badge, emissiveIntensity: 0.25 });
     this.neonMat = badge;
     var limbFur = (sp === 'panda') ? fur2 : fur;
 
     var J = this.j = {};
-    J.hips = joint(this.body, 0, 0.55, 0);
-    this.mesh(G.sph, limbFur, J.hips, [0, 0.02, 0], [0.27, 0.2, 0.24]);
+    J.hips = joint(this.body, 0, 0.9, 0);
+    this.mesh(G.sph, pants, J.hips, [0, 0.0, 0], [0.19, 0.13, 0.15]);
+    // cinto
+    this.mesh(G.cyl, strap, J.hips, [0, 0.08, 0], [0.2, 0.05, 0.16]);
+    this.mesh(G.box, this.mat(0xb8b0a0, { metalness: 0.8, roughness: 0.3 }), J.hips, [0, 0.08, -0.16], [0.06, 0.04, 0.01]);
 
-    J.torso = joint(J.hips, 0, 0.05, 0);
-    // corpo com moletom
-    this.mesh(capsule(0.29, 0.22), hood, J.torso, [0, 0.3, 0], [1.05, 1, 0.92]);
-    this.mesh(G.cyl, hood2, J.torso, [0, 0.07, 0], [0.31, 0.06, 0.28]);          // barra do moletom
-    this.mesh(capsule(0.08, 0.14), hood2, J.torso, [0, 0.2, -0.255], [1.6, 0.5, 0.4], [0, 0, Math.PI / 2]); // bolso
-    this.mesh(starGeo, badge, J.torso, [0, 0.42, -0.275], [0.06, 0.06, 0.06], [0, Math.PI, 0]);         // emblema estrela
-    this.mesh(G.torus, hood2, J.torso, [0, 0.56, 0.04], [0.21, 0.21, 0.5], [Math.PI / 2 + 0.25, 0, 0]);  // gola/capuz
-    this.mesh(G.sph, hood, J.torso, [0, 0.55, 0.2], [0.24, 0.17, 0.12]);                                // capuz nas costas
-    [-1, 1].forEach(function (s) { self.mesh(G.cyl, white, J.torso, [s * 0.07, 0.45, -0.24], [0.008, 0.16, 0.008], [0.2, 0, 0]); }); // cordões
+    J.torso = joint(J.hips, 0, 0.03, 0);
+    // tronco com proporção humana (ombros mais largos que a cintura)
+    this.mesh(capsule(0.16, 0.26), top, J.torso, [0, 0.29, 0], [1.25, 1, 0.82]);
+    this.mesh(G.sph, top, J.torso, [0, 0.47, 0], [0.25, 0.11, 0.14]);
+    this.mesh(G.cyl, top2, J.torso, [0, 0.07, 0], [0.205, 0.05, 0.14]);                 // barra
+    this.mesh(G.cyl, seam, J.torso, [0, 0.3, 0], [0.205, 0.5, 0.137]).scale.set(0.2, 0.5, 0.136); // costura lateral (sutil)
+    this.mesh(starGeo, badge, J.torso, [0.1, 0.42, -0.14], [0.03, 0.03, 0.03], [0, Math.PI, 0]);  // emblema no peito
+    if (sk.vest) {
+      var vest = this.mat(sk.vest, { roughness: 0.7, map: clothTex });
+      this.mesh(capsule(0.165, 0.16), vest, J.torso, [0, 0.3, 0], [1.28, 1, 0.9]);
+      for (var p = -1; p <= 1; p++) this.mesh(G.box, vest, J.torso, [p * 0.09, 0.2, -0.155], [0.075, 0.09, 0.05]);       // bolsos de carregador
+      [-1, 1].forEach(function (s) { self.mesh(G.box, strap, J.torso, [s * 0.11, 0.48, 0], [0.05, 0.03, 0.27]); });     // alças
+      this.mesh(G.box, self.mat(0x2a2a2a), J.torso, [-0.12, 0.38, -0.155], [0.05, 0.07, 0.03]);                         // rádio
+    } else {
+      // capuz nas costas e cordões (moletom)
+      this.mesh(G.sph, top, J.torso, [0, 0.52, 0.13], [0.17, 0.11, 0.08]);
+      [-1, 1].forEach(function (s) { self.mesh(G.cyl, white, J.torso, [s * 0.05, 0.43, -0.14], [0.006, 0.12, 0.006], [0.15, 0, 0]); });
+      this.mesh(capsule(0.06, 0.12), top2, J.torso, [0, 0.16, -0.15], [1.5, 0.5, 0.35], [0, 0, Math.PI / 2]);           // bolso canguru
+    }
+    // pescoço com costura
+    this.mesh(G.cyl, fur, J.torso, [0, 0.56, 0], [0.07, 0.08, 0.07]);
+    this.mesh(G.torus, top2, J.torso, [0, 0.53, 0], [0.11, 0.11, 0.25], [Math.PI / 2, 0, 0]);
 
-    J.head = joint(J.torso, 0, 0.6, 0);
-    var H = J.head;
-    var headMat = (sp === 'penguin') ? fur : fur;
-    this.mesh(G.sph, headMat, H, [0, 0.32, 0], [0.42, 0.39, 0.4]);
+    J.head = joint(J.torso, 0, 0.55, 0);
+    var H = J.head; H.scale.setScalar(0.6);
+    this.mesh(G.sph, fur, H, [0, 0.32, 0], [0.42, 0.39, 0.4]);
     this.buildFace(H, { fur: fur, fur2: fur2, belly: belly, black: black, white: white, blush: blush });
+    this.buildHat(H, sk);
 
-    // braços curtinhos
+    // braços com proporção humana
     [-1, 1].forEach(function (s) {
-      var sh = joint(J.torso, s * 0.3, 0.44, 0, 'YXZ');
-      self.mesh(capsule(0.085, 0.1), hood, sh, [0, -0.1, 0]);
-      var el = joint(sh, 0, -0.2, 0);
-      self.mesh(capsule(0.08, 0.06), hood, el, [0, -0.06, 0]);
-      self.mesh(G.cyl, hood2, el, [0, -0.13, 0], [0.083, 0.03, 0.083]);
-      self.mesh(G.sph, limbFur, el, [0, -0.19, 0], [0.085, 0.08, 0.085]);
+      var sh = joint(J.torso, s * 0.25, 0.45, 0, 'YXZ');
+      self.mesh(G.sph, sk.vest ? self.mat(sk.vest, { map: clothTex, roughness: 0.7 }) : top, sh, [0, 0, 0], [0.085, 0.08, 0.085]);
+      self.mesh(capsule(0.062, 0.18), top, sh, [0, -0.15, 0]);
+      var el = joint(sh, 0, -0.29, 0);
+      self.mesh(capsule(0.056, 0.15), top, el, [0, -0.11, 0]);
+      self.mesh(G.cyl, top2, el, [0, -0.2, 0], [0.06, 0.035, 0.06]);              // punho
+      self.mesh(G.sph, sk.glove ? strap : limbFur, el, [0, -0.27, 0], [0.065, 0.07, 0.06]);   // mão (patinha ou luva)
       if (s < 0) { J.lSh = sh; J.lEl = el; } else { J.rSh = sh; J.rEl = el; }
     });
     var gun = this.gun = new T.Group();
-    gun.position.set(0, -0.19, -0.01);
+    gun.position.set(0, -0.27, -0.01);
     gun.rotation.x = -Math.PI / 2;
     J.rEl.add(gun);
     this.gunTip = new T.Object3D(); gun.add(this.gunTip);
     this.weapon = -1; this.setWeapon(0);
 
-    // perninhas
-    var footMat = sp === 'penguin' || sp === 'owl' ? fur2 : (sp === 'frog' ? fur2 : limbFur);
+    // pernas longas (calça) e botas
     [-1, 1].forEach(function (s) {
-      var hp = joint(J.hips, s * 0.13, -0.02, 0);
-      self.mesh(capsule(0.11, 0.06), limbFur, hp, [0, -0.11, 0]);
-      var kn = joint(hp, 0, -0.24, 0);
-      self.mesh(capsule(0.1, 0.04), limbFur, kn, [0, -0.07, 0]);
-      self.mesh(G.sph, footMat, kn, [0, -0.25, -0.05], [0.12, 0.07, 0.16]);
-      if (sp !== 'penguin' && sp !== 'frog' && sp !== 'owl') self.mesh(G.sph, belly, kn, [0, -0.27, -0.1], [0.06, 0.02, 0.07], [-0.3, 0, 0]);
+      var hp = joint(J.hips, s * 0.1, -0.02, 0);
+      self.mesh(capsule(0.085, 0.26), pants, hp, [0, -0.2, 0]);
+      var kn = joint(hp, 0, -0.42, 0);
+      if (sk.pads) self.mesh(G.sph, strap, kn, [0, 0, -0.07], [0.07, 0.08, 0.04]);
+      self.mesh(capsule(0.072, 0.24), pants, kn, [0, -0.17, 0]);
+      self.mesh(G.cyl, top2, kn, [0, -0.33, 0], [0.078, 0.03, 0.078]);
+      if (sk.boot === null) self.mesh(G.sph, limbFur, kn, [0, -0.4, -0.04], [0.085, 0.06, 0.13]);
+      else { self.mesh(capsule(0.06, 0.12), boot, kn, [0, -0.4, -0.04], [1.2, 1, 1], [Math.PI / 2, 0, 0]); self.mesh(G.box, strap, kn, [0, -0.455, -0.04], [0.13, 0.025, 0.25]); }
       if (s < 0) { J.lHip = hp; J.lKn = kn; } else { J.rHip = hp; J.rKn = kn; }
     });
     this.buildTail(J.hips, { fur: fur, fur2: fur2, belly: belly });
+  };
+  P.buildHat = function (H, sk) {
+    if (!sk.hat) return;
+    var m = this.mat(sk.hatC, { map: sk.camo ? camoTex : clothTex, roughness: sk.hat === 'helmet' ? 0.6 : 0.9 });
+    if (sk.hat === 'helmet') {
+      this.mesh(new T.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), m, H, [0, 0.4, 0.02], [0.46, 0.42, 0.46]);
+      this.mesh(G.torus, m, H, [0, 0.4, 0.02], [0.46, 0.46, 0.15], [Math.PI / 2, 0, 0]);
+      this.mesh(G.box, this.mat(0x1a1a1c), H, [0, 0.55, -0.42], [0.12, 0.08, 0.05]);      // suporte de visão noturna
+      this.mesh(G.cyl, this.mat(0x1a1a1c), H, [0, 0.4, 0], [0.4, 0.03, 0.4]);
+    } else if (sk.hat === 'cap') {
+      this.mesh(new T.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), m, H, [0, 0.45, 0], [0.43, 0.32, 0.43]);
+      this.mesh(G.cyl, m, H, [0, 0.47, -0.42], [0.25, 0.02, 0.18]);
+    } else if (sk.hat === 'beanie') {
+      this.mesh(new T.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), m, H, [0, 0.42, 0], [0.44, 0.42, 0.44]);
+      this.mesh(G.torus, this.mat(sk.hatC2 || 0xc0262b, { map: clothTex }), H, [0, 0.44, 0], [0.43, 0.43, 0.3], [Math.PI / 2, 0, 0]);
+      this.mesh(G.sph, this.mat(0xffffff, { map: furTex }), H, [0, 0.87, 0], [0.1, 0.1, 0.1]);
+    } else if (sk.hat === 'beret') {
+      this.mesh(G.sph, m, H, [0.08, 0.66, 0.02], [0.4, 0.1, 0.4], [0, 0, -0.25]);
+      this.mesh(starGeo, this.mat(0xffd23f, { metalness: 0.8, roughness: 0.3 }), H, [-0.2, 0.62, -0.3], [0.05, 0.05, 0.05], [0, Math.PI, 0]);
+    }
+    if (sk.glasses) {
+      var gl = this.mat(0x111418, { roughness: 0.1, metalness: 0.6 });
+      this.mesh(G.box, gl, H, [0, 0.38, -0.39], [0.42, 0.1, 0.03]);
+    }
   };
 
   P.buildFace = function (H, m) {

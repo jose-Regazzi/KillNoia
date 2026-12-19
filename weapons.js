@@ -25,13 +25,20 @@
     var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(6, 6); t.encoding = T.sRGBEncoding;
     return t;
   }
+  function wearTex() { // riscos e desgaste nas bordas (rugosidade)
+    var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d');
+    g.fillStyle = '#a0a0a0'; g.fillRect(0, 0, 128, 128);
+    for (var i = 0; i < 260; i++) { g.strokeStyle = 'rgba(' + (Math.random() < 0.5 ? '40,40,40' : '230,230,230') + ',' + (0.15 + Math.random() * 0.3) + ')'; g.lineWidth = 0.6; var x = Math.random() * 128, y = Math.random() * 128, l = 3 + Math.random() * 14, an = Math.random() * 6.28; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); g.stroke(); }
+    var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 4); return t;
+  }
   function mats() {
     if (M) return M;
+    var wr = wearTex();
     M = {
-      metal: new T.MeshStandardMaterial({ color: 0x3a3c41, metalness: 0.85, roughness: 0.36, map: noiseTex('#ffffff', 0.08) }),
-      blued: new T.MeshStandardMaterial({ color: 0x23252b, metalness: 0.9, roughness: 0.3 }),
+      metal: new T.MeshStandardMaterial({ color: 0x3a3c41, metalness: 0.85, roughness: 0.5, map: noiseTex('#ffffff', 0.08), roughnessMap: wr }),
+      blued: new T.MeshStandardMaterial({ color: 0x23252b, metalness: 0.9, roughness: 0.45, roughnessMap: wr }),
       dark: new T.MeshStandardMaterial({ color: 0x111215, metalness: 0.5, roughness: 0.55 }),
-      polymer: new T.MeshStandardMaterial({ color: 0x1e1f22, metalness: 0.0, roughness: 0.78, map: noiseTex('#ffffff', 0.05) }),
+      polymer: new T.MeshStandardMaterial({ color: 0x1e1f22, metalness: 0.0, roughness: 0.85, map: noiseTex('#ffffff', 0.05), roughnessMap: wr }),
       tan: new T.MeshStandardMaterial({ color: 0xa48d64, metalness: 0.0, roughness: 0.8, map: noiseTex('#ffffff', 0.06) }),
       olive: new T.MeshStandardMaterial({ color: 0x55603a, metalness: 0.0, roughness: 0.8, map: noiseTex('#ffffff', 0.06) }),
       wood: new T.MeshStandardMaterial({ color: 0xffffff, metalness: 0.0, roughness: 0.45, map: woodTex() }),
@@ -227,6 +234,9 @@
       }
       parts.tip.position.set(0, 0, -0.2); parts.sightY = 0.0;
       if (detail) g.rotation.set(0.25, 1.2, 0.45); // faca inclinada na mão (visão em 1ª pessoa)
+    } else if (i === 8) { // ================= GRANADA NA MÃO =================
+      var gm = grenade(variant | 0); gm.position.set(0, 0.02, -0.03); g.add(gm);
+      parts.tip.position.set(0, 0.05, -0.05); parts.sightY = 0.0; parts.nade = gm;
     }
     if (parts.mag) parts.mag.userData.home = parts.mag.position.clone();
     return parts;

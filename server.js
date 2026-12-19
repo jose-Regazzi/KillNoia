@@ -12,7 +12,7 @@ const PORT = +process.env.PORT || 3000;
 const MIN_PLAYERS = process.env.BOTS !== undefined ? +process.env.BOTS : 6; // bots completam a sala até este número
 const ROOT = __dirname;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
-const PUBLIC = new Set(['/index.html', '/game.js', '/characters.js', '/shared.js', '/weapons.js', '/maps.js', '/voice.js', '/three.min.js', '/manifest.webmanifest', '/icon.svg']);
+const PUBLIC = new Set(['/index.html', '/game.js', '/characters.js', '/shared.js', '/weapons.js', '/maps.js', '/voice.js', '/three.min.js', '/manifest.webmanifest', '/icon.svg', '/fx.js', '/vehicles.js']);
 
 const server = http.createServer((req, res) => {
   let url = decodeURIComponent((req.url || '/').split('?')[0]);
@@ -105,7 +105,7 @@ server.on('upgrade', (req, sock) => {
         room = ROOMS[msg.room | 0] || ROOMS[0];
         lobby.delete(sock);
         S.setMap(room.mapIdx);
-        const p = room.add(msg.name, msg.char, false, msg.lo);
+        const p = room.add(msg.name, msg.char, false, msg.lo, msg.skin);
         id = p.id;
         room.clients.set(id, sock);
         room.welcome(id);

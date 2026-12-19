@@ -62,6 +62,13 @@
   .modal { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
   .modal .box { width: min(440px, 92vw); max-height: 92vh; overflow: auto; background: #121612; border: 1px solid var(--line); border-top: 3px solid var(--acc); border-radius: 4px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
   .modal h2 { margin: 0; font-size: 22px; }
+  .cgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .cgrid.sk { grid-template-columns: repeat(5, 1fr); }
+  .ccard, .scard { background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 4px; color: #fff; padding: 7px 5px; display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer; }
+  .ccard { border-left: 4px solid var(--cc); }
+  .ccard b, .scard b { font-size: 13px; letter-spacing: 1px; } .ccard span, .scard span { font-size: 10px; opacity: .7; line-height: 1.15; }
+  .ccard.on, .scard.on { background: rgba(255,122,26,.25); border-color: var(--acc); }
+  .scard .sw { display: flex; gap: 2px; margin-bottom: 3px; } .scard .sw i { flex: 1; height: 12px; border-radius: 2px; }
   .xprev { height: 64px; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(45deg, #2c3a2c 0 10px, #263226 10px 20px); border-radius: 4px; position: relative; }
   .pbtn { width: 100%; padding: 13px; border: 0; background: #e9e6da; color: #111; font-size: 17px; clip-path: polygon(0 0, 100% 0, 97% 100%, 3% 100%); }
   .pbtn.acc { background: var(--acc); }
@@ -136,7 +143,8 @@
   #feed { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 66px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-size: 12px; }
   #feed div { background: rgba(0, 0, 0, .5); padding: 3px 8px; border-radius: 3px; }
   #feed .me { border-left: 3px solid var(--acc2); }
-  #chatLog { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 56px; width: min(280px, 34vw); display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+  #minimap { position: absolute; left: max(10px, env(safe-area-inset-left)); top: 8px; width: 120px; height: 120px; border-radius: 50%; pointer-events: none; }
+  #chatLog { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 136px; width: min(280px, 34vw); display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
   #chatLog div { background: rgba(0,0,0,.45); padding: 3px 8px; border-radius: 3px; animation: fadeout 9s forwards; }
   @keyframes fadeout { 0%, 80% { opacity: 1 } 100% { opacity: 0 } }
   /* avisos de combo */
@@ -180,6 +188,10 @@
   .tbtn { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .5); background: rgba(10, 14, 10, .45); color: #fff; font-weight: 900; display: flex; align-items: center; justify-content: center; touch-action: none; font-size: 11px; letter-spacing: 1px; transform: translate(-50%, -50%); }
   .tbtn.on { background: rgba(255, 122, 26, .6); } .tbtn.press { background: rgba(255, 122, 26, .6); }
   .tbtn.fire { background: rgba(216, 52, 58, .5); font-size: 14px; }
+  .tbtn.off { display: none; }
+  body.inveh #bAim, body.inveh #bReload, body.inveh #bSwap { display: none; }
+  body.inveh:not(.inheli) #bFire, body.inveh:not(.inheli) #bFire2, body.inveh:not(.inheli) #bGren, body.inveh:not(.inheli) #bCrouch, body.inveh:not(.inheli) #bJump { display: none; }
+  #useHint { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 800; letter-spacing: 1px; font-size: 14px; pointer-events: none; z-index: 6; }
   #touch.editing .tbtn { outline: 2px dashed var(--acc2); outline-offset: 3px; }
   #touch.editing .tbtn.sel { background: rgba(255,210,63,.55); }
   #touch.editing #moveZone, #touch.editing #lookZone { pointer-events: none; background: rgba(0,0,0,.25); }
@@ -219,7 +231,7 @@
       <button class="sbtn" id="bExitMenu">⏻ SAIR</button>
     </div>
     <div id="status"></div>
-    <div class="help">Celular: joystick à esquerda (empurre tudo para frente para correr), arraste à direita para mirar. Os botões podem ser movidos em Configurações.<br>PC: WASD, Shift corre, mouse mira, clique atira, botão direito zoom, Espaço pula, C agacha, R recarrega, 1-3 armas, F granada, V microfone, Enter chat, G dança, Esc pausa.</div>
+    <div class="help">Celular: joystick à esquerda (empurre tudo para frente para correr), arraste à direita para mirar. Os botões podem ser movidos em Configurações.<br>PC: WASD, Shift corre, mouse mira, clique atira, botão direito zoom, Espaço pula, C agacha, R recarrega, 1-5 ou rodinha armas, F granada, E entrar em veículo, V microfone, Enter chat, G dança, Esc pausa.</div>
   </div>
   <div id="menuRight">
     <div id="charBanner">
@@ -227,6 +239,8 @@
       <div id="charTag">Panda dorminhoco</div>
       <div class="arrows"><button class="arrow" id="prevC">◀</button><button class="arrow" id="nextC">▶</button></div>
       <div id="dots"></div>
+      <div class="arrows" style="margin-top:6px"><button class="arrow" id="prevS">◀</button><span id="skinName" class="stencil" style="min-width:150px;text-align:center;font-size:14px;align-self:center">SKIN</span><button class="arrow" id="nextS">▶</button></div>
+      <button class="sbtn" id="bChars" style="margin-top:8px;pointer-events:auto">🎭 PERSONAGENS E SKINS</button>
     </div>
   </div>
 </div>
@@ -259,12 +273,22 @@
   <button class="pbtn acc stencil" id="bCloseLo">PRONTO</button>
 </div></div>
 
+<div id="chars" class="modal hidden" style="background:rgba(0,0,0,.25);justify-content:flex-start;padding-left:2vw"><div class="box" style="width:min(520px,60vw)">
+  <h2 class="stencil">Personagem</h2>
+  <div id="charGrid" class="cgrid"></div>
+  <h2 class="stencil" style="font-size:18px">Skin</h2>
+  <div id="skinGrid" class="cgrid sk"></div>
+  <button class="pbtn acc stencil" id="bCloseChars">PRONTO</button>
+</div></div>
+
 <div id="flashWhite"></div>
 
 <div id="hud" class="hidden">
   <div id="vignette"></div>
   <div id="cross"><i class="c"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="o"></i></div>
   <div id="adsDot"></div>
+  <canvas id="minimap" width="240" height="240"></canvas>
+  <div id="useHint" class="hidden"></div>
   <div id="hitmark"></div>
   <div id="hpBox"><div id="hpText">100</div><div id="hpBar"><div id="hpFill"></div></div></div>
   <div id="topbar">
@@ -303,7 +327,8 @@
   <div class="tbtn" id="bAim">MIRA</div>
   <div class="tbtn" id="bReload">R</div>
   <div class="tbtn" id="bSwap">ARMA</div>
-  <div class="tbtn" id="bGren">💣 <span id="grenN">1</span></div>
+  <div class="tbtn off" id="bUse" style="background:rgba(31,182,255,.5);font-size:12px">ENTRAR</div>
+  <div class="tbtn" id="bGren" style="flex-direction:column;line-height:1.1">💣<span style="font-size:9px">GRANADA <b id="grenN">2</b></span></div>
 </div>
 
 <div id="editBar" class="hidden">
@@ -323,6 +348,7 @@
     <div style="flex:1"><label class="small">Voz no chat</label><select id="voiceIn"><option value="char">Voz do mascote</option><option value="real">Minha voz real</option></select></div>
     <div style="flex:1"><label class="small">Mapa do treino</label><select id="mapIn"></select></div>
   </div>
+  <div><label class="small">Qualidade gráfica (reinicia o jogo)</label><select id="gfxIn"><option value="baixo">Baixa (celular simples)</option><option value="medio">Média</option><option value="alto">Alta (sombras suaves, oclusão de ambiente)</option></select></div>
   <button class="pbtn stencil" id="bEditBtns">AJUSTAR BOTÕES DA TELA</button>
   <button class="pbtn acc stencil" id="bCloseSet">PRONTO</button>
 </div></div>
@@ -344,8 +370,10 @@
 <script src="shared.js"></script>
 <script src="weapons.js"></script>
 <script src="characters.js"></script>
+<script src="vehicles.js"></script>
 <script src="maps.js"></script>
 <script src="voice.js"></script>
+<script src="fx.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

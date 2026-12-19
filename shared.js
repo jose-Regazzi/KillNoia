@@ -18,6 +18,16 @@
     { id: 7, name: 'OLIVA',  ui: 0xc9a6ff, species: 'owl',     fur: 0x8a6a4a, fur2: 0xf3e2c4, belly: 0xf3e2c4, hood: 0x2a2a3a, hood2: 0xc9a6ff, badge: 0xc9a6ff, tag: 'Coruja sábia',       voice: { pitch: 0.9, lp: 7000, hp: 100, label: 'firme de líder' } }
   ];
 
+  // ---------------- SKINS (roupas) ----------------
+  // top/top2 null = cores do próprio personagem; boot null = patinhas de pelúcia
+  var SKINS = [
+    { id: 0, name: 'CLÁSSICO', desc: 'Moletom do personagem', top: null, top2: null, pants: 0x2a2f3a, boot: null, vest: 0, hat: null },
+    { id: 1, name: 'TÁTICO', desc: 'Camuflado com colete e capacete', top: 0x6a7a50, top2: 0x2a3020, pants: 0x5a6a44, boot: 0x3a2a1a, vest: 0x3a4430, hat: 'helmet', hatC: 0x5a6a44, camo: true, glove: true, pads: true },
+    { id: 2, name: 'URBANO', desc: 'Preto, boné e óculos escuros', top: 0x2a2c30, top2: 0x45484e, pants: 0x1c1e22, boot: 0x111111, vest: 0x15171a, hat: 'cap', hatC: 0x15171a, glasses: true, glove: true },
+    { id: 3, name: 'ÁRTICO', desc: 'Camuflado de neve e gorro', top: 0xe8eef4, top2: 0x9aa6b2, pants: 0xd8dee6, boot: 0x5a6068, vest: 0xb8c2cc, hat: 'beanie', hatC: 0xe8eef4, hatC2: 0x3a8ad8, camo: true, glove: true },
+    { id: 4, name: 'DOURADO', desc: 'Jaqueta dourada e boina', top: 0xd8a834, top2: 0x1a1a1a, pants: 0x1a1a1a, boot: 0x2a1a10, vest: 0, hat: 'beret', hatC: 0xc0262b, glasses: true, metal: true }
+  ];
+
   // ---------------- ARMAS ----------------
   // morte com 1 tiro: dano 100 em qualquer acerto
   var WEAPONS = [
@@ -28,11 +38,17 @@
     { name: 'SNIPER',   type: 'bolt',   dmg: 100, head: 1, rate: 1.3,  mag: 5,  reload: 2.6, spread: 0.05,  auto: false, pellets: 1, zoom: 18, kick: 0.07, scope: true },
     { name: 'SMG-9',    type: 'auto',   dmg: 100, head: 1, rate: 0.07, mag: 32, reload: 1.6, spread: 0.019, auto: true,  pellets: 1, zoom: 58, kick: 0.004 },
     { name: 'REVÓLVER', type: 'pistol', dmg: 100, head: 1, rate: 0.5,  mag: 6,  reload: 2.2, spread: 0.006, auto: false, pellets: 1, zoom: 55, kick: 0.035 },
-    { name: 'FACA',     type: 'knife',  dmg: 100, head: 1, rate: 0.45, mag: 0,  reload: 0,   spread: 0,     auto: false, pellets: 1, zoom: 70, kick: 0, range: 2.4 }
+    { name: 'FACA',     type: 'knife',  dmg: 100, head: 1, rate: 0.45, mag: 0,  reload: 0,   spread: 0,     auto: false, pellets: 1, zoom: 70, kick: 0, range: 2.4 },
+    { name: 'GRANADA',  type: 'grenade', dmg: 0,  head: 1, rate: 0.9,  mag: 0,  reload: 0,   spread: 0,     auto: false, pellets: 1, zoom: 70, kick: 0 },
+    { name: 'ATROPELAMENTO', type: 'ram', dmg: 100, head: 1, rate: 0.5, mag: 0, reload: 0, spread: 0, auto: false, pellets: 1, zoom: 75, kick: 0 },
+    { name: 'METRALHADORA DO HELICÓPTERO', type: 'helimg', dmg: 100, head: 1, rate: 0.085, mag: 0, reload: 0, spread: 0.012, auto: true, pellets: 1, zoom: 75, kick: 0 },
+    { name: 'MÍSSIL', type: 'missile', dmg: 0, head: 1, rate: 1.4, mag: 0, reload: 0, spread: 0, auto: false, pellets: 1, zoom: 75, kick: 0 }
   ];
+  var RAM = 9, HELI_MG = 10, MISSILE = 11;
   // dano no modo BARRA DE VIDA (por bala / chumbo); cabeça x1.6
-  var DMG_VIDA = [34, 28, 25, 15, 100, 22, 55, 65];
-  var PRIMARIES = [0, 1, 5, 3, 4], SECONDARIES = [2, 6], KNIFE = 7;
+  var DMG_VIDA = [34, 28, 25, 15, 100, 22, 55, 65, 0];
+  var LONGS = [0, 1, 4], MIDS = [5, 3], SECONDARIES = [2, 6], KNIFE = 7, GREN = 8, GREN_PER_LIFE = 2;
+  var PRIMARIES = LONGS;
   var KNIVES = ['FACA TÁTICA', 'KARAMBIT', 'MACHADINHA'];
   var GRENADES = [
     { name: 'EXPLOSIVA', desc: 'Explode e acerta quem estiver perto' },
@@ -43,7 +59,8 @@
   function cleanLo(lo) {
     lo = lo || {};
     return {
-      p: PRIMARIES.indexOf(lo.p) >= 0 ? lo.p : 0,
+      p: LONGS.indexOf(lo.p) >= 0 ? lo.p : 0,
+      m: MIDS.indexOf(lo.m) >= 0 ? lo.m : 5,
       s: SECONDARIES.indexOf(lo.s) >= 0 ? lo.s : 2,
       k: Math.max(0, Math.min(2, lo.k | 0)),
       g: Math.max(0, Math.min(2, lo.g | 0))
@@ -71,6 +88,38 @@
   }
   var CORNER_SPAWNS = [[26, 26], [-26, -26], [26, -26], [-26, 26], [26, 3], [-26, -3], [3, 26], [-3, -26]];
 
+  // labirinto gerado (sempre igual: semente fixa). Grade N x N de células de 'cell' metros.
+  function maze(seed, N, cell, kind, color, h, loops) {
+    var r = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    var vis = [], E = [], Sx = [], i, j; // E[i][j]: parede à direita da célula; Sx[i][j]: parede abaixo
+    for (i = 0; i < N; i++) { vis.push([]); E.push([]); Sx.push([]); for (j = 0; j < N; j++) { vis[i].push(false); E[i].push(true); Sx[i].push(true); } }
+    var st = [[0, 0]]; vis[0][0] = true;
+    while (st.length) {
+      var c = st[st.length - 1], x = c[0], y = c[1], nb = [];
+      if (x > 0 && !vis[x - 1][y]) nb.push([-1, 0]); if (x < N - 1 && !vis[x + 1][y]) nb.push([1, 0]);
+      if (y > 0 && !vis[x][y - 1]) nb.push([0, -1]); if (y < N - 1 && !vis[x][y + 1]) nb.push([0, 1]);
+      if (!nb.length) { st.pop(); continue; }
+      var d = nb[Math.floor(r() * nb.length)], nx = x + d[0], ny = y + d[1];
+      if (d[0] === 1) E[x][y] = false; else if (d[0] === -1) E[nx][ny] = false; else if (d[1] === 1) Sx[x][y] = false; else Sx[nx][ny] = false;
+      vis[nx][ny] = true; st.push([nx, ny]);
+    }
+    for (i = 0; i < N; i++) for (j = 0; j < N; j++) { if (r() < loops) E[i][j] = false; if (r() < loops) Sx[i][j] = false; }
+    // praça aberta no centro
+    var m0 = Math.floor(N / 2) - 1;
+    for (i = m0; i <= m0 + 1; i++) for (j = m0; j <= m0 + 1; j++) { if (i < m0 + 1) E[i][j] = false; if (j < m0 + 1) Sx[i][j] = false; }
+    var b = [], H0 = N * cell / 2, t = 0.9;
+    for (i = 0; i < N; i++) for (j = 0; j < N; j++) {
+      var cx = -H0 + (i + 0.5) * cell, cz = -H0 + (j + 0.5) * cell;
+      if (E[i][j] && i < N - 1) b.push([cx + cell / 2, cz, t, h, cell + t, color, 0, kind]);
+      if (Sx[i][j] && j < N - 1) b.push([cx, cz + cell / 2, cell + t, h, t, color, 0, kind]);
+    }
+    return b;
+  }
+  function mazeSpawns(N, cell) {
+    var out = [], H0 = N * cell / 2, pick = [[0, 0], [N - 1, N - 1], [0, N - 1], [N - 1, 0], [Math.floor(N / 2), 0], [Math.floor(N / 2), N - 1], [0, Math.floor(N / 2)], [N - 1, Math.floor(N / 2)], [2, 2], [N - 3, N - 3], [2, N - 3], [N - 3, 2]];
+    pick.forEach(function (c) { out.push([-H0 + (c[0] + 0.5) * cell, -H0 + (c[1] + 0.5) * cell]); });
+    return out;
+  }
   var MAPS = [
     {
       id: 'neon', name: 'PALCO NEON',
@@ -225,13 +274,77 @@
         return b;
       })(),
       spawns: [[-24, 18], [24, 18], [0, 25], [-14, 9], [24, 12], [0, -24], [-9, -20], [9, -21], [24, 26], [-24, 26]]
+    },
+    {
+      id: 'avenida', name: 'AV. NOSSA SENHORA DA PENHA', half: [22, 85],
+      boxes: (function () {
+        var b = [
+          [-22.5, 0, 1, 6, 172, 0xe8e0d0, 0, 'buildings'], [22.5, 0, 1, 4, 172, 0xd8d0c0, 0, 'mural'],
+          [0, -85.5, 46, 4, 1, 0xd9d6cf, 0, 'roadblock'], [0, 85.5, 46, 4, 1, 0xd9d6cf, 0, 'roadblock'],
+          [-20, 0, 4, 0.15, 170, 0xb9b4aa, 0, 'curb'], [21, 0, 2, 0.15, 170, 0xb9b4aa, 0, 'curb'],
+          [0, -64, 2.6, 0.35, 40, 0xa8a49a, 0, 'median'], [0, -20, 2.6, 0.35, 32, 0xa8a49a, 0, 'median'], [0, 20, 2.6, 0.35, 32, 0xa8a49a, 0, 'median'], [0, 64, 2.6, 0.35, 40, 0xa8a49a, 0, 'median'],
+          [-15.8, -50, 2.6, 3.2, 7, 0xf2f2f2, 0, 'truck'], [-15.8, 34, 2.6, 3.2, 7, 0xd8e2ea, 0, 'truck'],
+          [-20.6, 10, 1.4, 2.6, 5, 0x6a7078, 0, 'busstop'], [-20.6, -66, 1.4, 2.6, 5, 0x6a7078, 0, 'busstop'],
+          [-20, 50, 2.4, 2.6, 2.4, 0x2f6a4a, 0, 'newsstand'],
+          [21, -40, 1.2, 1.3, 2.0, 0x2f5a3a, 0, 'dumpster'], [21, 44, 1.2, 1.3, 2.0, 0x2f5a3a, 0, 'dumpster'],
+          [8, 30, 1.9, 1.5, 4.4, 0x6a6a70, 0, 'car'], [-9, -24, 1.9, 1.5, 4.4, 0x8a2a2a, 0, 'car'], [11, -44, 1.9, 1.5, 4.4, 0xdddddd, 0, 'car'], [-7, 58, 1.9, 1.5, 4.4, 0x2a3a5a, 0, 'car'],
+          [5, -8, 3.2, 1.1, 0.7, 0xd9d6cf, 0, 'jersey'], [-6, 6, 3.2, 1.1, 0.7, 0xd9d6cf, 0, 'jersey'], [12, 72, 3.2, 1.1, 0.7, 0xd9d6cf, 0, 'jersey'], [-12, -76, 3.2, 1.1, 0.7, 0xd9d6cf, 0, 'jersey'],
+          [-19, -30, 1.0, 1.1, 1.9, 0xc0262b, 0, 'moto'], [-19, -27, 1.0, 1.1, 1.9, 0x222222, 0, 'moto'], [-19, 62, 1.0, 1.1, 1.9, 0x1f4fae, 0, 'moto']
+        ];
+        var cc = [0xdddddd, 0x9a2a2a, 0x2a2a2a, 0xc8ccd2, 0x2a4a7a, 0xf2f2f2, 0x5a5a60];
+        [-76, -70, -58, -30, -24, -12, 6, 14, 26, 38, 52, 60, 72].forEach(function (z, i) { b.push([17.5, z, 4.4, 1.5, 1.9, cc[i % cc.length], 0, 'car']); });
+        [-66, -34, -8, 22, 48, 70].forEach(function (z, i) { b.push([-16.2, z, 1.9, 1.5, 4.4, cc[(i + 3) % cc.length], 0, 'car']); });
+        for (var z = -80; z <= 80; z += 16) { if (Math.abs(z % 40) === 0 && z !== 0 && Math.abs(z) !== 80) continue; b.push([0, z, 0.35, 9, 0.35, 0xb8bcc2, 0.35, 'streetlamp']); }
+        [-76, -68, -56, -28, -12, 12, 28, 52, 60, 76].forEach(function (z) { b.push([0, z, 0.5, 6.5, 0.5, 0x7a5a3a, 0.35, 'palm']); });
+        for (var t = -78; t <= 78; t += 19.5) b.push([21.2, t, 0.6, 3.2, 0.6, 0x6a4a30, 0, 'trunk']);
+        return b;
+      })(),
+      spawns: [[-20, -75], [-20, -45], [-20, -15], [-20, 15], [-20, 45], [-20, 75], [9, -70], [9, -35], [9, 0], [9, 35], [9, 70], [-10, -5], [-10, 40]],
+      vehicles: [
+        { type: 'car', x: -11, z: -60, ry: 0, color: 0xc0262b }, { type: 'car', x: 9, z: 52, ry: Math.PI, color: 0x2a4a8a }, { type: 'car', x: -11, z: 14, ry: 0, color: 0xeeeeee },
+        { type: 'heli', x: 9, z: -14, ry: Math.PI / 2 }, { type: 'heli', x: -10, z: 74, ry: 0 },
+        { type: 'bike', x: -19.2, z: -18, ry: 0 }, { type: 'bike', x: 20.6, z: 30, ry: Math.PI }, { type: 'scooter', x: -19.2, z: 38, ry: 0 }, { type: 'scooter', x: 20.6, z: -62, ry: Math.PI }
+      ]
+    },
+    {
+      id: 'natal', name: 'VILA DE NATAL',
+      boxes: walls('snowwall', 0xf2f6ff, 3.2).concat([
+        [0, 0, 3.4, 1.2, 3.4, 0x2f6a3a, 0, 'xtree'],
+        [0, -21, 2.2, 1.4, 4, 0xc0262b, 0, 'sleigh'], [0, -25.5, 1.2, 1.6, 3.2, 0x8a5a3a, 0, 'reindeer'],
+        [12, 0, 1.4, 2.2, 1.4, 0xffffff, 0, 'snowman'], [-12, 0, 1.4, 2.2, 1.4, 0xffffff, 0, 'snowman'], [0, 13, 1.4, 2.2, 1.4, 0xffffff, 0, 'snowman'],
+        [24, 0, 3, 2.6, 2.2, 0xc0262b, 0, 'stall'], [-24, 0, 3, 2.6, 2.2, 0x2f7a4a, 0, 'stall'], [0, 25, 2.2, 2.6, 3, 0xd8a020, 0, 'stall']
+      ]).concat(mirror4([
+        [16, 16, 7, 3.4, 5, 0x8a5a3a, 0, 'cabin'],
+        [6, 5, 1.4, 1.2, 1.4, 0xc0262b, 0, 'gift2'], [4.5, 8, 1.0, 0.9, 1.0, 0x2f7a4a, 0, 'gift2'], [8.5, 9, 1.2, 1.0, 1.2, 0xd8a020, 0, 'gift2'],
+        [9, 15, 0.3, 3, 0.3, 0xffffff, 0, 'cane'], [15, 9, 0.3, 3, 0.3, 0xffffff, 0, 'cane'],
+        [6, 18, 0.3, 4, 0.3, 0x2a2d33, 0, 'xlamp'], [20, 6, 0.3, 4, 0.3, 0x2a2d33, 0, 'xlamp'],
+        [26, 12, 2.2, 1.4, 2.2, 0xe8eef8, 0, 'snowpile']
+      ])),
+      spawns: [[26, 26], [-26, -26], [26, -26], [-26, 26], [26, 5], [-26, -5], [5, 27], [-5, -27], [11, -3], [-11, 3]]
+    },
+    {
+      id: 'labirinto', name: 'LABIRINTO VERDE',
+      boxes: walls('hedge', 0x3f7a2c, 3.6).concat(maze(4242, 10, 6, 'hedge', 0x3f7a2c, 3.4, 0.12)).concat([
+        [0, 0, 1.6, 1.2, 1.6, 0xd8d2c4, 0, 'fountain'],
+        [-15, 9, 1.2, 0.9, 1.2, 0x9a8a70, 0, 'urn'], [15, -9, 1.2, 0.9, 1.2, 0x9a8a70, 0, 'urn'], [9, 21, 1.2, 0.9, 1.2, 0x9a8a70, 0, 'urn'], [-21, -15, 1.2, 0.9, 1.2, 0x9a8a70, 0, 'urn']
+      ]),
+      spawns: mazeSpawns(10, 6)
+    },
+    {
+      id: 'bunker', name: 'BUNKER SUBTERRÂNEO',
+      boxes: walls('bunkwall', 0x6a6a66, 4.2).concat(maze(9091, 10, 6, 'bunkwall', 0x7a7872, 4.0, 0.18)).concat([
+        [-9, -3, 1.4, 1.1, 1.4, 0x5a4a30, 0, 'crate'], [3, 9, 1.4, 1.1, 1.4, 0x5a4a30, 0, 'crate'], [21, 15, 1.4, 1.1, 1.4, 0x5a4a30, 0, 'crate'], [-21, -21, 1.4, 1.1, 1.4, 0x5a4a30, 0, 'crate'],
+        [15, -21, 1.2, 1.3, 1.2, 0x3a4a3a, 0, 'barrel'], [-15, 21, 1.2, 1.3, 1.2, 0x3a4a3a, 0, 'barrel'], [-3, -15, 1.2, 1.3, 1.2, 0x3a4a3a, 0, 'barrel']
+      ]),
+      spawns: mazeSpawns(10, 6)
     }
   ];
 
-  var BOXES = [], SPAWNS = [], MAP = null, MAP_INDEX = 0;
+  var BOXES = [], SPAWNS = [], MAP = null, MAP_INDEX = 0, HX = HALF, HZ = HALF;
   function setMap(i) {
     MAP_INDEX = ((i | 0) % MAPS.length + MAPS.length) % MAPS.length;
     MAP = MAPS[MAP_INDEX];
+    HX = MAP.half ? MAP.half[0] : HALF; HZ = MAP.half ? MAP.half[1] : HALF;
     BOXES.length = 0; SPAWNS.length = 0;
     MAP.boxes.forEach(function (b) {
       var y0 = b[6] || 0;
@@ -255,6 +368,15 @@
     for (var i = 0; i < BOXES.length; i++) {
       var b = BOXES[i];
       if (b.max[1] > feet + STEP && b.min[1] < feet + HEIGHT && circleBox(x, z, RADIUS, b)) return true;
+    }
+    return false;
+  }
+  // colisão de veículo: círculo de raio r, ocupando de y0 a y0+h
+  function vehBlocked(x, z, y0, h, r) {
+    if (x < -HX + r || x > HX - r || z < -HZ + r || z > HZ - r) return true;
+    for (var i = 0; i < BOXES.length; i++) {
+      var b = BOXES[i];
+      if (b.max[1] > y0 + 0.4 && b.min[1] < y0 + h && circleBox(x, z, r, b)) return true;
     }
     return false;
   }
@@ -328,7 +450,7 @@
           else { nx = x; ny = y; nz = z; vx = -vx * 0.3; vz = -vz * 0.3; }
         }
       }
-      nx = Math.max(-HALF + 0.2, Math.min(HALF - 0.2, nx)); nz = Math.max(-HALF + 0.2, Math.min(HALF - 0.2, nz));
+      nx = Math.max(-HX + 0.2, Math.min(HX - 0.2, nx)); nz = Math.max(-HZ + 0.2, Math.min(HZ - 0.2, nz));
       x = nx; y = ny; z = nz;
       if (i % 2 === 0) path.push([x, y, z]);
     }
@@ -348,9 +470,19 @@
     this.mapIdx = MAP_INDEX;
     this.mode = opts.mode === 'vida' ? 'vida' : 'um';
     this.grens = [];
+    this.resetVehicles();
     this.timeLeft = MATCH_TIME;
     this.ending = 0;
   }
+  Room.prototype.resetVehicles = function () {
+    this.veh = (MAP.vehicles || []).map(function (v, i) { return { id: i + 1, type: v.type, color: v.color || 0, x: v.x, y: 0, z: v.z, ry: v.ry || 0, rx: 0, driver: 0, sx: v.x, sz: v.z, sry: v.ry || 0 }; });
+  };
+  Room.prototype.vehOf = function (p) { var r = null; this.veh.forEach(function (v) { if (v.driver === p.id) r = v; }); return r; };
+  Room.prototype.freeVeh = function (p) {
+    var v = this.vehOf(p); if (!v) return;
+    v.driver = 0; v.y = groundAt(v.x, v.z, v.y + 50); v.rx = 0;
+    this.io.broadcast({ t: 'veh', id: v.id, driver: 0, x: v.x, y: v.y, z: v.z, ry: v.ry });
+  };
   Room.prototype.spawnPoint = function () {
     var best = null, bestD = -1;
     for (var k = 0; k < 5; k++) {
@@ -369,17 +501,17 @@
   Room.prototype.place = function (p) {
     var s = this.spawnPoint();
     p.x = s.x; p.y = s.y; p.z = s.z; p.vx = p.vy = p.vz = 0; p.hp = 100; p.dead = false; p.a = 0;
-    p.ry = Math.atan2(s.x, s.z); p.protT = 2; p.gren = 1;
-    if (p.bot) { p.lo = cleanLo({ p: [0, 1, 5, 3, 0, 1][Math.floor(Math.random() * 6)], s: 2, k: Math.floor(Math.random() * 3), g: 0 }); }
-    p.w = p.lo ? p.lo.p : 0;
+    p.ry = Math.atan2(s.x, s.z); p.protT = 2; p.gren = GREN_PER_LIFE;
+    if (p.bot) { p.lo = cleanLo({ p: [0, 1, 0, 1, 4][Math.floor(Math.random() * 5)], m: MIDS[Math.floor(Math.random() * 2)], s: 2, k: Math.floor(Math.random() * 3), g: 0 }); }
+    p.w = p.lo ? (p.bot && Math.random() < 0.4 ? p.lo.m : p.lo.p) : 0;
   };
-  Room.prototype.add = function (name, char, bot, lo) {
+  Room.prototype.add = function (name, char, bot, lo, skin) {
     var id = this.nextId++;
     var p = {
       id: id, name: String(name || 'Jogador').slice(0, 16), char: Math.abs(char | 0) % CHARACTERS.length,
       bot: !!bot, x: 0, y: 0, z: 0, ry: 0, rx: 0, a: 0, w: 0, talk: 0, voice: false,
       hp: 100, dead: false, kills: 0, deaths: 0, respawnT: 0, protT: 2,
-      vx: 0, vy: 0, vz: 0, onGround: true, lo: cleanLo(lo)
+      vx: 0, vy: 0, vz: 0, onGround: true, lo: cleanLo(lo), skin: bot ? Math.floor(Math.random() * SKINS.length) : Math.abs(skin | 0) % SKINS.length
     };
     this.place(p);
     if (bot) p.ai = { target: null, shootT: 1, thinkT: 0, enemy: null, strafe: 1, strafeT: 0, wantDance: 0 };
@@ -389,15 +521,16 @@
   };
   Room.prototype.remove = function (id) {
     if (!this.players[id]) return;
+    this.freeVeh(this.players[id]);
     delete this.players[id];
     this.io.broadcast({ t: 'leave', id: id });
   };
   Room.prototype.pub = function (p) {
-    return { id: p.id, name: p.name, char: p.char, bot: p.bot, x: p.x, y: p.y, z: p.z, ry: p.ry, rx: p.rx, a: p.a, w: p.w, hp: p.hp, dead: p.dead, kills: p.kills, deaths: p.deaths, voice: p.voice, lo: p.lo };
+    return { id: p.id, name: p.name, char: p.char, bot: p.bot, x: p.x, y: p.y, z: p.z, ry: p.ry, rx: p.rx, a: p.a, w: p.w, hp: p.hp, dead: p.dead, kills: p.kills, deaths: p.deaths, voice: p.voice, lo: p.lo, skin: p.skin | 0 };
   };
   Room.prototype.list = function () { var l = []; for (var k in this.players) l.push(this.pub(this.players[k])); return l; };
   Room.prototype.welcome = function (id) {
-    this.io.send(id, { t: 'welcome', id: id, map: this.mapIdx, mode: this.mode, tl: Math.round(this.timeLeft), players: this.list() });
+    this.io.send(id, { t: 'welcome', id: id, map: this.mapIdx, mode: this.mode, tl: Math.round(this.timeLeft), players: this.list(), veh: this.veh });
   };
   Room.prototype.summary = function () {
     var l = this.list().sort(function (a, b) { return b.kills - a.kills; });
@@ -411,11 +544,16 @@
     if (m.t === 's') {
       if (p.dead) return;
       if (typeof m.x === 'number' && isFinite(m.x)) {
-        p.x = Math.max(-HALF, Math.min(HALF, m.x));
-        p.y = Math.max(0, Math.min(20, +m.y || 0));
-        p.z = Math.max(-HALF, Math.min(HALF, +m.z || 0));
+        p.x = Math.max(-HX, Math.min(HX, m.x));
+        p.y = Math.max(0, Math.min(this.vehOf(p) ? 62 : 20, +m.y || 0));
+        p.z = Math.max(-HZ, Math.min(HZ, +m.z || 0));
         p.ry = +m.ry || 0; p.rx = +m.rx || 0; p.a = m.a | 0;
-        var ww = m.w | 0; p.w = (ww === p.lo.p || ww === p.lo.s || ww === KNIFE) ? ww : p.lo.p; p.talk = m.k ? 1 : 0;
+        var ww = m.w | 0; p.w = (ww === p.lo.p || ww === p.lo.m || ww === p.lo.s || ww === KNIFE || ww === GREN) ? ww : p.lo.p; p.talk = m.k ? 1 : 0;
+        var mv = this.vehOf(p);
+        if (mv && m.v && m.v.length === 5) {
+          mv.x = Math.max(-HX, Math.min(HX, +m.v[0] || 0)); mv.y = Math.max(0, Math.min(60, +m.v[1] || 0)); mv.z = Math.max(-HZ, Math.min(HZ, +m.v[2] || 0));
+          mv.ry = +m.v[3] || 0; mv.rx = +m.v[4] || 0;
+        }
       }
     } else if (m.t === 'shot') {
       if (p.dead || this.ending > 0) return;
@@ -424,12 +562,33 @@
     } else if (m.t === 'hit') {
       var target = this.players[m.id];
       if (!target || p.dead) return;
-      var wi = m.w | 0;
-      if (wi !== p.lo.p && wi !== p.lo.s && wi !== KNIFE) return;
+      var wi = m.w | 0, pv = this.vehOf(p);
+      if (wi === RAM) { if (!pv || pv.type === 'heli') return; var rx2 = target.x - pv.x, rz2 = target.z - pv.z; if (rx2 * rx2 + rz2 * rz2 > 4.5 * 4.5) return; }
+      else if (wi === HELI_MG) { if (!pv || pv.type !== 'heli') return; }
+      else if (wi !== p.lo.p && wi !== p.lo.m && wi !== p.lo.s && wi !== KNIFE) return;
       var w = WEAPONS[wi];
       if (wi === KNIFE) { var kx = target.x - p.x, kz = target.z - p.z; if (kx * kx + kz * kz > 3.4 * 3.4) return; }
       var n = Math.max(1, Math.min(w.pellets, m.n | 0 || 1));
       this.damage(p, target, dmgFor(wi, this.mode, n, !!m.head), !!m.head, wi);
+    } else if (m.t === 'enter') {
+      var ev = this.veh.filter(function (v) { return v.id === (m.v | 0); })[0];
+      if (!ev || ev.driver || p.dead || this.vehOf(p)) return;
+      var ex = ev.x - p.x, ez = ev.z - p.z; if (ex * ex + ez * ez > 5 * 5) return;
+      ev.driver = id;
+      this.io.broadcast({ t: 'veh', id: ev.id, driver: id, x: ev.x, y: ev.y, z: ev.z, ry: ev.ry });
+    } else if (m.t === 'exit') {
+      this.freeVeh(p);
+    } else if (m.t === 'missile') {
+      var hv = this.vehOf(p), now2 = Date.now();
+      if (!hv || hv.type !== 'heli' || p.dead || this.ending > 0 || now2 - (p.misAt || 0) < 1200 || !m.o || !m.d) return;
+      p.misAt = now2;
+      var mo = [+m.o[0] || 0, +m.o[1] || 0, +m.o[2] || 0], md = [+m.d[0] || 0, +m.d[1] || 0, +m.d[2] || 0], ml = Math.sqrt(md[0] * md[0] + md[1] * md[1] + md[2] * md[2]) || 1;
+      md = [md[0] / ml, md[1] / ml, md[2] / ml];
+      var tHit = rayMap(mo, md, 220);
+      for (var qid in this.players) { var qq = this.players[qid]; if (qq === p || qq.dead) continue; var rr = rayPlayer(mo, md, qq); if (rr.t < tHit) tHit = rr.t; }
+      var me2 = [mo[0] + md[0] * tHit, Math.max(0.1, mo[1] + md[1] * tHit), mo[2] + md[2] * tHit];
+      this.grens.push({ t: tHit / 70, end: me2, g: 0, owner: id });
+      this.io.broadcast({ t: 'missile', id: id, o: mo, e: me2, dt: tHit / 70 });
     } else if (m.t === 'gren') {
       if (p.dead || this.ending > 0 || !(p.gren > 0) || !m.o || !m.v) return;
       p.gren--; p.protT = 0;
@@ -459,6 +618,7 @@
     this.io.broadcast({ t: 'dmg', id: target.id, by: from.id, hp: target.hp, head: head });
     if (target.hp <= 0) {
       target.dead = true; target.a = 4; target.respawnT = 3.5; target.deaths++;
+      this.freeVeh(target);
       from.kills++;
       this.io.broadcast({ t: 'kill', k: from.id, v: target.id, head: head, kn: from.name, vn: target.name, kk: from.kills, w: wi === undefined ? from.w : wi });
       if (from.bot && Math.random() < 0.3) this.io.broadcast({ t: 'chat', id: from.id, name: from.name, text: BOT_CHAT[Math.floor(Math.random() * BOT_CHAT.length)] });
@@ -474,7 +634,7 @@
   };
   Room.prototype.nextMap = function () {
     setMap(this.rotate ? this.mapIdx + 1 : this.mapIdx);
-    this.mapIdx = MAP_INDEX; this.grens = [];
+    this.mapIdx = MAP_INDEX; this.grens = []; this.resetVehicles();
     this.timeLeft = MATCH_TIME;
     for (var id in this.players) { var p = this.players[id]; p.kills = 0; p.deaths = 0; this.place(p); if (p.ai) p.ai.target = null; }
     this.io.broadcast({ t: 'map', map: this.mapIdx, tl: MATCH_TIME, players: this.list() });
@@ -528,7 +688,8 @@
         var q = this.players[k];
         ps.push([q.id, +q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2), +q.ry.toFixed(2), +q.rx.toFixed(2), q.a, q.hp, q.dead ? 1 : 0, q.kills, q.deaths, q.w, q.talk]);
       }
-      this.io.broadcast({ t: 'snap', ps: ps, tl: Math.ceil(this.timeLeft) });
+      var vs = this.veh.map(function (v) { return [v.id, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2), +v.ry.toFixed(3), +v.rx.toFixed(3), v.driver]; });
+      this.io.broadcast({ t: 'snap', ps: ps, tl: Math.ceil(this.timeLeft), vs: vs });
     }
   };
   Room.prototype.visible = function (a, b) {
@@ -539,7 +700,7 @@
     d[0] /= len; d[1] /= len; d[2] /= len;
     return rayMap(o, d, len) >= len - 0.05;
   };
-  function randTarget() { return [(Math.random() * 2 - 1) * (HALF - 3), (Math.random() * 2 - 1) * (HALF - 3)]; }
+  function randTarget() { return [(Math.random() * 2 - 1) * (HX - 3), (Math.random() * 2 - 1) * (HZ - 3)]; }
   Room.prototype.botThink = function (p, dt) {
     var ai = p.ai;
     ai.thinkT -= dt;
@@ -615,9 +776,9 @@
   }
 
   var api = {
-    CHARACTERS: CHARACTERS, MAPS: MAPS, BOXES: BOXES, SPAWNS: SPAWNS, HALF: HALF, WEAPONS: WEAPONS, PRIMARIES: PRIMARIES, SECONDARIES: SECONDARIES, KNIFE: KNIFE, KNIVES: KNIVES, GRENADES: GRENADES, MODES: MODES, cleanLo: cleanLo, simGrenade: simGrenade, FUSE: FUSE, MATCH_TIME: MATCH_TIME, KILL_LIMIT: KILL_LIMIT,
+    CHARACTERS: CHARACTERS, SKINS: SKINS, MAPS: MAPS, BOXES: BOXES, SPAWNS: SPAWNS, HALF: HALF, WEAPONS: WEAPONS, PRIMARIES: PRIMARIES, LONGS: LONGS, MIDS: MIDS, SECONDARIES: SECONDARIES, KNIFE: KNIFE, GREN: GREN, GREN_PER_LIFE: GREN_PER_LIFE, KNIVES: KNIVES, GRENADES: GRENADES, MODES: MODES, cleanLo: cleanLo, simGrenade: simGrenade, FUSE: FUSE, MATCH_TIME: MATCH_TIME, KILL_LIMIT: KILL_LIMIT,
     GRAVITY: GRAVITY, RADIUS: RADIUS, HEIGHT: HEIGHT, EYE: EYE,
-    setMap: setMap, mapIndex: function () { return MAP_INDEX; },
+    setMap: setMap, mapIndex: function () { return MAP_INDEX; }, bounds: function () { return [HX, HZ]; }, vehBlocked: vehBlocked, RAM: RAM, HELI_MG: HELI_MG, MISSILE: MISSILE,
     move: move, groundAt: groundAt, rayMap: rayMap, rayPlayer: rayPlayer, rayBox: rayBox, lerpAngle: lerpAngle,
     Room: Room
   };
