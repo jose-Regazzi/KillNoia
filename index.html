@@ -107,7 +107,7 @@
   #flashWhite { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 9; }
 
   /* ---------- HUD ---------- */
-  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
   /* mira (estilos: ponto, cruz, circulo) */
   #cross { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); }
   #cross i { position: absolute; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.9); border-radius: 1px; transition: all .06s; }
@@ -186,7 +186,7 @@
   #chatPanel .quick button { border: 1px solid var(--line); background: rgba(255,255,255,.08); color: #fff; padding: 6px 9px; border-radius: 3px; font-size: 12px; }
 
   /* ---------- CONTROLES DE TOQUE ---------- */
-  #touch { position: fixed; inset: 0; }
+  #touch { position: fixed; inset: 0; z-index: 3; }
   #moveZone { position: absolute; left: 0; top: 0; width: 45%; height: 100%; touch-action: none; }
   #lookZone { position: absolute; right: 0; top: 0; width: 55%; height: 100%; touch-action: none; }
   #stickBase { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); pointer-events: none; }
